@@ -2,8 +2,8 @@
 //
 //   node verify/analyze.mjs <label> [<label> ...] [--list]
 //
-// --list also prints every non-telemetry endpoint, with account and server ids masked,
-// so the output is safe to share.
+// --list also prints every non-telemetry endpoint, with account and server ids masked.
+// Names of synced skills and npm packages are not masked: check the output before sharing it.
 //
 // Verdicts:
 //   telemetry sent       at least one telemetry request was seen
