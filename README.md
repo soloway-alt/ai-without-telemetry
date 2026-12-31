@@ -19,6 +19,7 @@ Last checked on 2026-12-31 with Claude Code 2.1.354 (npm) and 2.1.358 (inside Cl
 | see the evidence for each statement | [Evidence](EVIDENCE.md) |
 | know what is still sent | [What still leaves your machine](#what-still-leaves-your-machine) |
 | stop what the apps send | [What the apps send, and what stops it](#what-the-apps-send-and-what-stops-it) |
+| know what gets around a block, and what is stricter | [What gets around a hosts block](#what-gets-around-a-hosts-block) |
 | go back to the defaults | [Revert](#revert) |
 
 > [!NOTE]
@@ -456,7 +457,7 @@ flowchart LR
 
 ### What you cannot stop, or should not
 
-This is for personal accounts.
+This is for personal accounts. A block does not help with these reports: they go to addresses that Claude itself needs. The traffic is encrypted, so a hosts file or a firewall cannot see which request is a report. It can only block Claude as a whole. What else there is: [Stricter ways, and their price](#stricter-ways-and-their-price).
 
 | What | Good to know | Address |
 |---|---|---|
@@ -510,12 +511,13 @@ To see whether they ran on your computer, use [LayoutXML/Umber-Finch-check](http
 - **Refusing Analytics and Marketing does not stop it** *(observed in Chrome)*. With both refused, opening the claude.ai start page loaded the script and sent a report with 78 fields. Among them were the page title and the account, session and device IDs.
 - **Claude Desktop contacts it too** *(observed)*. The app's own network records show an answer from Sift within a minute of the app's start. We did not capture what was sent. [LiteLoaderCC](https://github.com/LiteLoaderCC/claude-risk-control-report) did, in the same version on macOS.
 - **Chat titles.** A [report captured in September 2026](https://github.com/DavidBellamy/claude-sift-beacon-evidence) by another researcher contained the title of a private chat. The site's code of 2026-12-31 skips these reports on chat, Cowork, Code and artifact pages, but not on others, such as the start page and the chat list *(code)*. On the same day, the site began to replace the page title in these reports with "Claude", [another researcher found](https://github.com/osauer/claude-sift-consent-evidence).
+- **Its script does not look for a way around a block** *(observed in a test browser)*. On an empty page without a network, it tried once per page view, with one address, and then gave up. It also sets a cookie, `__ssid`, which [lasts 13 months](https://privacy.claude.com/en/articles/10023541-what-cookies-does-anthropic-use). A block does not delete that cookie.
 - **Claude Code does not use it.** The binaries contain no Sift address, and Cowork has `s-cdn.anthropic.com` on its own list of blocked hosts *(code)*.
 
 ### Optional: block the hosts
 
 > [!CAUTION]
-> This is not part of the safe configuration. Anthropic does not document it, and it affects every program on the computer. Sift is used against fraud, and we did not test signing in, payments or account checks with the block on.
+> This is not part of the safe configuration. Anthropic does not document it, and names `s-cdn.anthropic.com` among [the hosts that a firewall should allow](https://code.claude.com/docs/en/desktop#network-access-requirements) for the app. The block affects every program on the computer. Sift is used against fraud, and we did not test signing in, payments or account checks with the block on.
 
 On Windows, run this once in PowerShell as administrator:
 
@@ -529,29 +531,98 @@ ipconfig /flushdns
 
 Then quit Claude Desktop (tray icon → Quit) and your browser and start them again. A page that is already open keeps the script it has loaded.
 
-To check the result, run `curl.exe -I https://s-cdn.anthropic.com/js/s-122.js`. It should answer `Could not resolve host`. On our test machine the names also stopped resolving in Chrome and in Claude Desktop's built-in browser. After a restart with the block on, Claude Desktop opened normally and stayed signed in, and [its records show no new answer from Sift](results/2026-12-31-desktop.md#which-collectors-the-app-contacted). You can repeat that with [`node verify/desktop.mjs contacts`](#check-the-apps). We did not re-test a claude.ai page in a browser.
+To check the result, run `curl.exe -I https://s-cdn.anthropic.com/js/s-122.js`. It should answer `Could not resolve host`. Do not check with `nslookup`: it ignores the hosts file, so it shows Sift's address even when the block works. On our test machine the names also stopped resolving in Chrome and in Claude Desktop's built-in browser. After a restart with the block on, Claude Desktop opened normally and stayed signed in, and [its records show no new answer from Sift](results/2026-12-31-desktop.md#which-collectors-the-app-contacted). You can repeat that with [`node verify/desktop.mjs contacts`](#check-the-apps). We did not re-test a claude.ai page in a browser.
 
 The block does not stop:
 - Datadog measurements that go through `claude.ai`: turn off Analytics [in the apps](#3-in-the-apps);
 - Claude Desktop's crash and error reports, which also go to `claude.ai`;
+- anything that reaches the server without looking up its name: see [What gets around a hosts block](#what-gets-around-a-hosts-block);
 - new addresses: check again after updates.
 
 <details>
-<summary>More names, as a second lock</summary>
+<summary>More names to block</summary>
 
-The safe configuration and your choices in the app already stop these. A block also holds if a choice gets lost, for example when you sign in with another account:
+The safe configuration and your choices in the app already stop the first three rows. A block also holds if a choice gets lost, for example when you sign in with another account. Claude's pages do not use the last row today:
 
 | Name | Who uses it |
 |---|---|
 | `a.claude.ai`, `a.claude.com`, `a.anthropic.com` | the hidden frame for advertising events |
 | `a-api.anthropic.com`, `a-cdn.anthropic.com` | Segment, the website's analytics |
 | `http-intake.logs.us5.datadoghq.com` | Claude Code, for its logs to Datadog |
+| `hexagon-analytics.com`, `cdn.sift.com`, `cdn.siftscience.com` | Sift under its own names, on other companies' sites |
 
-On the test computer, Claude Desktop and Claude Code kept working with these six names blocked as well *(observed)*.
+On the test computer, Claude Desktop and Claude Code kept working with these nine names blocked as well *(observed)*.
 
 </details>
 
 To undo it, delete the added lines from the hosts file.
+
+### What gets around a hosts block
+
+A hosts block stops names, not addresses. We tried to get past it in a test browser, with Sift's server as the target *(observed)*: first with the block alone, then together with the firewall rule below.
+
+| Way around the block | Hosts block alone | Hosts block and firewall rule |
+|---|---|---|
+| Encrypted DNS in the browser (DNS over HTTPS) | blocked | blocked |
+| A connection that is already open | **gets through** until the program restarts | cut at once |
+| A proxy on the same computer that looks up names itself | **gets through** | blocked |
+| A program that knows the address and needs no name | **gets through** | blocked |
+| A new name for the same server | **gets through** | blocked |
+| A new name and a new server | **gets through** | **gets through** |
+| A proxy on another computer, or a VPN extension in the browser | **gets through** | **gets through** |
+
+The first four rows are [tests](results/2026-12-31-desktop.md#ways-around-the-hosts-block). The others follow from how the two locks work. We did not test a VPN for the whole computer.
+
+**We found no sign that Claude Desktop uses any of these ways:** in the hours after the block, Sift did not answer it once. What Anthropic's servers may pass on to Sift is a different matter, and no check on your computer can show it.
+
+**A second lock: the firewall.** On Windows, run this in PowerShell as administrator, in addition to the hosts block:
+
+```powershell
+$ip = (Resolve-DnsName s-cdn.anthropic.com -Type A -Server 1.1.1.1 -NoHostsFile).IPAddress
+if ($ip) {   # keep this line: a rule without an address would block everything
+  Get-NetFirewallRule -DisplayName 'Block Sift (Claude)' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+  New-NetFirewallRule -DisplayName 'Block Sift (Claude)' -Direction Outbound -Action Block -RemoteAddress $ip
+}
+```
+
+The first line asks a public DNS server, Cloudflare's, because the name no longer resolves on your computer. To check the rule, run this in the same window. It should answer `Failed to connect`:
+
+```powershell
+curl.exe -I --resolve "s-cdn.anthropic.com:443:$ip" https://s-cdn.anthropic.com/js/s-122.js
+```
+
+- **The address can change.** Run the commands again after updates of the app.
+- **Other companies use the same server.** On their sites, Sift's fraud check then fails, too.
+- **To undo it,** run `Remove-NetFirewallRule -DisplayName 'Block Sift (Claude)'` as administrator.
+
+### Stricter ways, and their price
+
+Both locks end where `claude.ai` begins, because they cannot tell a report from a message. These ways go further. We tested the first one only.
+
+| Way | What it adds | Price |
+|---|---|---|
+| **Claude Code in a terminal instead of the app,** with the [safe configuration](#the-safe-configuration) | No telemetry in any of our runs *(live run)*, and no Sift address in the program *(code)* | No chat window, no Cowork and none of the app's other features |
+| **claude.ai in a browser with a content blocker,** such as uBlock Origin | It sees full addresses, so it can block a report to `claude.ai` and let your messages pass. | You have to add rules of your own, see below. |
+| **A DNS filter that follows aliases,** such as [Pi-hole](https://docs.pi-hole.net/ftldns/configfile/) | With a rule for `hexagon-cdn.com`, it also stops new Anthropic names for Sift's server, on every device in your network. | A device that is always on. A browser with encrypted DNS goes around it. |
+| **A local filter that opens HTTPS,** such as [fingerless-claude](https://github.com/dawsbot/fingerless-claude) | It can stop single requests to `claude.ai`. | It can read all your chats, and your system or browser has to trust its certificate. We do not recommend it. |
+| **Third-party mode** of Claude Desktop | The only mode with [documented switches](https://claude.com/docs/third-party/claude-desktop/telemetry) for telemetry | It is for companies with their own access to the models, not for a claude.ai subscription. |
+| **An objection** under the data protection law of your country | The only way that also reaches Anthropic's servers | It depends on where you live. Anthropic's [privacy policy](https://www.anthropic.com/legal/privacy) says how to ask. |
+
+<details>
+<summary>Rules for a content blocker</summary>
+
+The ready-made lists cover only a part. On 2026-12-31, EasyPrivacy had a general rule that fits the measurements for Datadog, and AdGuard's list had one for Sift's current script. None of the four lists we searched (EasyList, EasyPrivacy, AdGuard, uBlock Origin) had one for Anthropic's own analytics or for Mojito.
+
+These rules are for the addresses from the tables above. We did not test them:
+
+```text
+||s-cdn.anthropic.com^
+||claude.ai/api/event_logging/
+||claude.ai/api/mojito/
+||claude.ai/api/v2/rum
+```
+
+</details>
 
 ## Deliberately not used
 
@@ -567,6 +638,8 @@ To undo it, delete the added lines from the hosts file.
 | Editing `cachedGrowthBookFeatures`, codename flag variables | Forces server-controlled features. Unsupported, and the server can override it. |
 | Patching the Claude Code binary or its JavaScript, mod loaders for Claude Desktop | Modifies signed software. The mod loader we looked at also needs administrator rights and turns off the app's integrity check. |
 | Blocking hosts (hosts file, firewall) | Analytics share `api.anthropic.com` and `claude.ai` with the product itself. Blocking only Datadog leaves the main analytics stream untouched. Sift is a different case: it has its own host and no documented switch, so a block for it is described separately as [optional](#optional-block-the-hosts). |
+| Start switches for Claude Desktop, such as `--host-resolver-rules` | They could lead single names nowhere, but the app refuses to start with them *(code)*. [Another researcher](https://github.com/samibs/ai-app-xray/issues/12) saw this on Linux, with the switch for a network log. |
+| Windows Firewall rules for names | According to [Microsoft](https://learn.microsoft.com/en-us/windows/security/operating-system-security/network-security/windows-firewall/dynamic-keywords), they need Defender's network protection and do not work with encrypted DNS. The [rule for the address](#what-gets-around-a-hosts-block) needs neither. |
 | "Telemetry-free" forks or rebuilds of Claude Code | Redistributed code from a source you cannot verify. |
 | Variables that spoof plan, tier or account | Against the terms of use. The server enforces limits anyway. |
 
@@ -771,6 +844,7 @@ foreach ($name in 'DISABLE_TELEMETRY', 'DISABLE_ERROR_REPORTING', 'CLAUDE_CODE_D
 ```
 
 3. If you used the [optional hosts block](#optional-block-the-hosts), delete its lines from the hosts file.
+4. If you added the [firewall rule](#what-gets-around-a-hosts-block), run `Remove-NetFirewallRule -DisplayName 'Block Sift (Claude)'` in PowerShell as administrator.
 
 > [!IMPORTANT]
 > Remove the variables instead of setting them to `0` or `false`: that does **not** turn telemetry back on. Details are in [step 1](#1-claude-code-settings-all-platforms), under "How each variable reads its value".
@@ -798,6 +872,7 @@ Never attach the raw files from `verify/logs` or a recording made by the app.
 - [LiteLoaderCC/claude-risk-control-report](https://github.com/LiteLoaderCC/claude-risk-control-report): Umber Finch, Glistening Summit and Sift in detail.
 - [LayoutXML/Umber-Finch-check](https://github.com/LayoutXML/Umber-Finch-check): a read-only script that looks for traces of these three on your computer.
 - [br0kencipher/claude-mojito-windows](https://github.com/br0kencipher/claude-mojito-windows): the measurement of typing delays in Claude Desktop.
+- [dawsbot/fingerless-claude](https://github.com/dawsbot/fingerless-claude): a local filter that opens the HTTPS traffic to claude.ai and stops device checks and Sift. On Windows, it works for a separate Firefox profile only. We did not test it.
 - [Motzumoto/claude-guard](https://github.com/Motzumoto/claude-guard): blocks Sift in the hosts file and checks the block every day, with full system rights. We did not test it.
 
 Since Claude Code 2.1.347 ships without an extractable JavaScript bundle ([details](#methodology)), earlier public analyses and tools built around `cli.js` are outdated for current builds.
@@ -806,6 +881,7 @@ What this repository adds:
 - before/after measurements of current Claude Code on Windows, at the network level;
 - a check that does not depend on the proxy;
 - a list of what Claude Desktop sends, with what stops each item and what does not;
+- a test of the ways around a hosts block, with a second lock against them;
 - the scripts to repeat all of this, and [a register](EVIDENCE.md) of what is proven and what is not.
 
 ## References
@@ -814,8 +890,10 @@ What this repository adds:
 - Claude Code: [Environment variables](https://code.claude.com/docs/en/env-vars), including [features that need feature-flag fetching](https://code.claude.com/docs/en/env-vars#features-that-need-feature-flag-fetching)
 - Claude Code: [Settings reference](https://code.claude.com/docs/en/settings-reference)
 - Claude Code: [Settings](https://code.claude.com/docs/en/settings)
+- Claude Desktop: [Network access requirements](https://code.claude.com/docs/en/desktop#network-access-requirements)
 - Claude Desktop: [Telemetry and egress](https://claude.com/docs/third-party/claude-desktop/telemetry), [Firewall](https://claude.com/docs/third-party/claude-desktop/firewall) and [Changelog](https://claude.com/docs/third-party/claude-desktop/changelog) (third-party deployments)
 - Privacy Center: [Model improvement settings](https://privacy.claude.com/en/articles/12109829-what-are-the-model-improvement-privacy-settings)
+- Privacy Center: [Cookies that Anthropic uses](https://privacy.claude.com/en/articles/10023541-what-cookies-does-anthropic-use)
 - Help Center: [Removing a fraud prevention test from Claude](https://support.claude.com/en/articles/19289096)
 - Trust Center: [Subprocessors](https://trust.anthropic.com/subprocessors)
 

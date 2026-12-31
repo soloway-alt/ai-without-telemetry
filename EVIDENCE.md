@@ -37,6 +37,9 @@ Everything was tested on one Windows 11 computer with a personal claude.ai accou
 | Refusing Analytics and Marketing does not stop Sift. | *observed* in Chrome: with both refused, the start page sent a report with 78 fields ([details](results/2026-12-31-windows.md#sift)) | open claude.ai with the browser's developer tools, and filter the Network tab for `s-cdn` |
 | Claude Desktop contacts Sift, too. | *observed:* Sift answered within a minute of the app's start | [Check the apps](README.md#check-the-apps), command `contacts` |
 | A hosts block stops Sift in the app. | *observed:* no new answer after the restart, while `claude.ai` answered ([details](results/2026-12-31-desktop.md#which-collectors-the-app-contacted)) | [Check the apps](README.md#check-the-apps), command `contacts` |
+| Encrypted DNS in the browser does not get around the hosts block. | *observed* in a test browser, with automatic and with forced encrypted DNS ([details](results/2026-12-31-desktop.md#ways-around-the-hosts-block)) | turn on secure DNS in your browser, and open `https://s-cdn.anthropic.com/robots.txt` |
+| An open connection, a proxy on the same computer and a known address do get around it. A firewall rule for the address stops all three. | *observed* in a test browser, without and with the rule ([details](results/2026-12-31-desktop.md#ways-around-the-hosts-block)) | [What gets around a hosts block](README.md#what-gets-around-a-hosts-block): the `curl` command there, before and after you set the rule |
+| Sift's script tries one address, once per page view, and no other when that fails. | *observed* in a test browser, on an empty page without a network ([details](results/2026-12-31-desktop.md#ways-around-the-hosts-block)) | on claude.ai, without the hosts block: in the browser's developer tools, block the image request to `s-cdn` ("Block request URL"), reload, and look for another request to Sift |
 | Refusing Analytics stops the apps' analytics, page measurements and Mojito. Refusing Analytics or Marketing stops advertising events. | *code* ([details](results/2026-12-31-desktop.md#what-the-apps-code-sends)) | [Check the apps](README.md#check-the-apps): compare two recordings, with and without your refusal |
 | As long as you have not chosen, the country decides on the website whether both count as allowed. | *code* ([details](results/2026-12-31-desktop.md#what-the-apps-code-sends)) | look at Settings → Privacy → "Your privacy choices" |
 | Crash reports, with memory dumps, have no off switch for personal accounts. | *docs, code;* that they were on: *observed* in the app's log | Anthropic's [telemetry page](https://claude.com/docs/third-party/claude-desktop/telemetry) describes the switch for third-party mode only |
@@ -68,9 +71,11 @@ Other researchers came to the same results, on other systems and with other meth
 
 - **That refusing Analytics and Marketing really stops each report.** The code says so. Nobody we know of has compared the traffic with and without the refusal.
 - **What Claude Desktop on Windows sends to Sift.** We saw that Sift answered, not what it received.
+- **What Anthropic's servers pass on to Sift.** No check on your own computer can show it, and no block on it can stop it.
 - **That Umber Finch never ran on the test computer.** Finding no trace is not a proof.
 - **Whether Glistening Summit sent a report,** and whether the live website still contains it.
 - **That the hosts block has no side effects.** We did not test signing in, payments or account checks with it.
+- **That the block holds with a VPN for the whole computer.** We did not test one.
 - **How the live website behaves tomorrow.** Its code can change without an update of the app.
 - **Other systems and programs:** macOS, Linux, the mobile apps, and interactive sessions of Claude Code.
 

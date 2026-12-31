@@ -23,6 +23,7 @@ const row = (...cells) => console.log('  ' + cells.map(([text, width]) => (width
 // Collectors: services whose purpose is to report about you, your device or your usage.
 const COLLECTORS = [
   ['Sift', ['s-cdn.anthropic.com']],
+  ['Sift, other names', ['hexagon-analytics.com', 'cdn.sift.com', 'cdn.siftscience.com']],
   ['Datadog, directly', ['browser-intake-us5-datadoghq.com']],
   ['Sentry, directly', ['o1158394.ingest.us.sentry.io']],
   ['Segment', ['a-api.anthropic.com', 'a-cdn.anthropic.com']],
