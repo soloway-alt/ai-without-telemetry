@@ -2,6 +2,8 @@
 
 Turn off Claude Code's telemetry using documented settings only, then check the result yourself at the network level.
 
+The Claude apps report things of their own. For Claude Desktop, claude.ai and the Chrome extension, this page also lists what they send, what stops it, and what has no off switch.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/one-prompt-dark.svg">
   <img src="images/one-prompt-light.svg" width="100%" alt="One short prompt to Claude Code. With default settings we captured 231 telemetry events: 194 usage analytics events to Anthropic and 37 log events to Datadog. With the safe configuration, none. Claude answered in both runs.">
@@ -180,7 +182,7 @@ Then quit Claude Desktop completely (tray icon → Quit), start it again, and op
 
 ### 3. In the apps
 
-- **Claude Desktop and claude.ai:** Settings → Privacy → "Your privacy choices". Turn off Analytics and Marketing, for every account you are signed in with. Do this even if you never touched them: in many countries, for example the United States, both are on until you refuse *(code)*. This stops the apps' own analytics, page measurements and advertising events *(code)*. It does not cover Claude Code, and it does not stop [Sift](#what-we-know-about-sift).
+- **Claude Desktop and claude.ai:** Settings → Privacy → "Your privacy choices". Turn off Analytics and Marketing, for every account you are signed in with. Do this even if you never touched them: as long as you have not chosen, the site counts both as allowed in many countries, for example the United States *(code)*. This stops the apps' own analytics, page measurements and advertising events *(code)*. It does not cover Claude Code, and it does not stop [Sift](#what-we-know-about-sift).
 - **Model training:** a separate account setting at [claude.ai/settings/data-privacy-controls](https://claude.ai/settings/data-privacy-controls). None of the variables above changes it.
 
 ### 4. Check the result
@@ -439,15 +441,15 @@ flowchart LR
 
 ### What you can stop
 
-| What | Sent by | Address | What stops it |
+| What | What stops it | Sent by | Address |
 |---|---|---|---|
-| **Usage analytics** | claude.ai, Claude Desktop | `claude.ai/api/event_logging/…` | [refusing Analytics](#3-in-the-apps) *(code)* |
-| **Page measurements,** to Datadog | claude.ai, Claude Desktop | `claude.ai/api/v2/rum`; as a fallback `browser-intake-us5-datadoghq.com` | [refusing Analytics](#3-in-the-apps) *(code)* |
-| **Delays of typing and of the interface,** known as Mojito | claude.ai, Claude Desktop | `claude.ai/api/mojito/v1` | [refusing Analytics](#3-in-the-apps) *(code)* |
-| **Advertising events,** for Google, Meta, Microsoft and others | claude.ai, Claude Desktop | a hidden frame on `a.claude.ai` | [refusing Analytics or Marketing](#3-in-the-apps) *(code)* |
-| **Fraud checks,** by Sift | claude.ai, Claude Desktop | `s-cdn.anthropic.com` | only a [hosts block](#optional-block-the-hosts) *(observed)*; we found no documented switch |
-| **Page measurements and error reports** of the extension, to Datadog and Sentry | Claude in Chrome | `browser-intake-us5-datadoghq.com`, `o1158394.ingest.us.sentry.io` | a [hosts block](#optional-block-the-hosts) |
-| **Logs and error reports** of Claude Code, to Datadog | Claude Code | `http-intake.logs.us5.datadoghq.com`, `browser-intake-us5-datadoghq.com` | the [safe configuration](#the-safe-configuration) *(logs: live run; error reports: code)* |
+| **Usage analytics** | [refusing Analytics](#3-in-the-apps) *(code)* | claude.ai, Claude Desktop | `claude.ai/api/event_logging/…` |
+| **Page measurements,** to Datadog | [refusing Analytics](#3-in-the-apps) *(code)* | claude.ai, Claude Desktop | `claude.ai/api/v2/rum`; as a fallback `browser-intake-us5-datadoghq.com` |
+| **Delays of typing and of the interface,** known as Mojito | [refusing Analytics](#3-in-the-apps) *(code)* | claude.ai, Claude Desktop | `claude.ai/api/mojito/v1` |
+| **Advertising events,** for Google, Meta, Microsoft and others | [refusing Analytics or Marketing](#3-in-the-apps) *(code)* | claude.ai, Claude Desktop | a hidden frame on `a.claude.ai` |
+| **Fraud checks,** by Sift | only a [hosts block](#optional-block-the-hosts) *(observed)*; we found no documented switch | claude.ai, Claude Desktop | `s-cdn.anthropic.com` |
+| **Page measurements and error reports** of the extension, to Datadog and Sentry | a [hosts block](#optional-block-the-hosts) | Claude in Chrome | `browser-intake-us5-datadoghq.com`, `o1158394.ingest.us.sentry.io` |
+| **Logs and error reports** of Claude Code, to Datadog | the [safe configuration](#the-safe-configuration) *(logs: live run; error reports: code)* | Claude Code | `http-intake.logs.us5.datadoghq.com`, `browser-intake-us5-datadoghq.com` |
 
 - **Advertising events are few** *(code)*: a new account, the end of the introduction, a payment or a new plan, and some public pages when you open them from an ad. For Google, they carry a hash of your email address.
 - **The extension** reads the Analytics choice of your account, but a flag on Anthropic's side decides whether that choice counts *(code)*. So we do not list it as a way to stop the extension.
@@ -456,16 +458,19 @@ flowchart LR
 
 This is for personal accounts.
 
-| What | Address | Good to know |
+| What | Good to know | Address |
 |---|---|---|
-| **Crash and error reports** of the app, with memory dumps | `claude.ai/api/landfill/…` | Anthropic's release notes say that a dump can hold conversation text. Since 18.19841.0, [blocking Sentry does not stop these reports](https://claude.com/docs/third-party/claude-desktop/firewall) *(docs)*. |
-| **Failure notices,** for example about a failed update | `claude.ai/api/event_logging/v2/batch` | They name no account, and do not ask for the Analytics choice *(code)*. |
-| **Update check** with an ID of the installation | `api.anthropic.com/api/desktop/…/update` | A policy can stop it, but security updates stop with it: [not recommended](#deliberately-not-used). |
-| **Request headers** with app and system version, device class and memory | every request to `claude.ai` | Nothing turns them off *(code)*. |
-| **Linked computer:** its name and platform | `claude.ai/api/…/cowork/remote_devices` | Part of the feature that lets Claude use this computer from your other devices. The app's setting "Allow Claude access to this computer" decides whether Claude may *(code)*. |
-| **Address check** in the app's built-in browser: site and path of a page | `claude.ai/api/web/url_hash_check/…` | A safety check before Claude opens or reads a page. Leave it on. |
+| **Crash and error reports** of the app, with memory dumps | Anthropic's release notes say that a dump can hold conversation text. Since 18.19841.0, [blocking Sentry does not stop these reports](https://claude.com/docs/third-party/claude-desktop/firewall) *(docs)*. | `claude.ai/api/landfill/…` |
+| **Failure notices,** for example about a failed update | They name no account, and do not ask for the Analytics choice *(code)*. | `claude.ai/api/event_logging/v2/batch` |
+| **Update check** with an ID of the installation | A policy can stop it, but security updates stop with it: [not recommended](#deliberately-not-used). | `api.anthropic.com/api/desktop/…/update` |
+| **Feature check** at every start and about once an hour, with an ID of the installation | The app asks which features are on for you. We found no switch for it *(code)*. | `claude.ai/api/desktop/features` |
+| **Request headers** with an ID of the installation, app and system version, device class and memory | Nothing turns them off *(code)*. | requests to `claude.ai` |
+| **Linked computer:** its name and platform | Part of the feature that lets Claude use this computer from your other devices. The app's setting "Allow Claude access to this computer" decides whether Claude may *(code)*. | `claude.ai/api/…/cowork/remote_devices` |
+| **Address check** in the app's built-in browser: site and path of a page | A safety check before Claude opens or reads a page. Leave it on. | `claude.ai/api/web/url_hash_check/…` |
 
 Anthropic documents switches for crash reports and analytics [in third-party mode only](https://claude.com/docs/third-party/claude-desktop/telemetry), and the app ignores them for personal accounts *(docs, code)*. What each report contains is in the [results](results/2026-12-31-desktop.md#what-the-apps-code-sends).
+
+The ID of the installation is one random number that the app makes once. Crash reports, update check, feature check and request headers all carry it, so they can be matched with each other *(code)*.
 
 <details>
 <summary>Other companies, contacted only when you use a feature</summary>
@@ -503,7 +508,7 @@ To see whether they ran on your computer, use [LayoutXML/Umber-Finch-check](http
 
 - **It is Sift's server under an Anthropic name.** `s-cdn.anthropic.com` is a DNS alias of `b-0.hexagon-cdn.com`, its certificate is issued to Sift Science, Inc., and the script is byte-identical to the one on `cdn.sift.com`. This is public data, and you can [repeat the check](results/2026-12-31-windows.md#sift). Of 74 Anthropic names in the app's code, it is [the only one that leads to a collector](results/2026-12-31-desktop.md#where-anthropics-own-addresses-lead). Anthropic [lists Sift](https://trust.anthropic.com/subprocessors) as a subprocessor for fraud and abuse detection.
 - **Refusing Analytics and Marketing does not stop it** *(observed in Chrome)*. With both refused, opening the claude.ai start page loaded the script and sent a report with 78 fields. Among them were the page title and the account, session and device IDs.
-- **Claude Desktop contacts it too** *(observed)*. The app's own network records show an answer from Sift within a minute of the app's start. We did not capture what was sent.
+- **Claude Desktop contacts it too** *(observed)*. The app's own network records show an answer from Sift within a minute of the app's start. We did not capture what was sent. [LiteLoaderCC](https://github.com/LiteLoaderCC/claude-risk-control-report) did, in the same version on macOS.
 - **Chat titles.** A [report captured in September 2026](https://github.com/DavidBellamy/claude-sift-beacon-evidence) by another researcher contained the title of a private chat. The site's code of 2026-12-31 skips these reports on chat, Cowork, Code and artifact pages, but not on others, such as the start page and the chat list *(code)*. On the same day, the site began to replace the page title in these reports with "Claude", [another researcher found](https://github.com/osauer/claude-sift-consent-evidence).
 - **Claude Code does not use it.** The binaries contain no Sift address, and Cowork has `s-cdn.anthropic.com` on its own list of blocked hosts *(code)*.
 

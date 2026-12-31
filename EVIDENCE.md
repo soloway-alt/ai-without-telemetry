@@ -4,7 +4,7 @@ The important statements of the [README](README.md), each with its proof and a w
 
 Everything was tested on one Windows 11 computer with a personal claude.ai account, from 2026-12-15 to 2026-12-31. The [results pages](README.md#results) have the numbers, the commands and the versions. The raw logs are not published, because they contain account IDs.
 
-[Claude Code](#claude-code) · [The apps](#the-apps) · [Removed checks](#removed-checks) · [Not proven](#not-proven)
+[Claude Code](#claude-code) · [The apps](#the-apps) · [Removed checks](#removed-checks) · [Confirmed by others](#confirmed-by-others) · [Not proven](#not-proven)
 
 ## How strong each mark is
 
@@ -38,7 +38,7 @@ Everything was tested on one Windows 11 computer with a personal claude.ai accou
 | Claude Desktop contacts Sift, too. | *observed:* Sift answered within a minute of the app's start | [Check the apps](README.md#check-the-apps), command `contacts` |
 | A hosts block stops Sift in the app. | *observed:* no new answer after the restart, while `claude.ai` answered ([details](results/2026-12-31-desktop.md#which-collectors-the-app-contacted)) | [Check the apps](README.md#check-the-apps), command `contacts` |
 | Refusing Analytics stops the apps' analytics, page measurements and Mojito. Refusing Analytics or Marketing stops advertising events. | *code* ([details](results/2026-12-31-desktop.md#what-the-apps-code-sends)) | [Check the apps](README.md#check-the-apps): compare two recordings, with and without your refusal |
-| Without a choice of yours, the country decides whether both count as allowed. | *code* ([details](results/2026-12-31-desktop.md#what-the-apps-code-sends)) | look at Settings → Privacy → "Your privacy choices" |
+| As long as you have not chosen, the country decides on the website whether both count as allowed. | *code* ([details](results/2026-12-31-desktop.md#what-the-apps-code-sends)) | look at Settings → Privacy → "Your privacy choices" |
 | Crash reports, with memory dumps, have no off switch for personal accounts. | *docs, code;* that they were on: *observed* in the app's log | Anthropic's [telemetry page](https://claude.com/docs/third-party/claude-desktop/telemetry) describes the switch for third-party mode only |
 | Blocking Sentry does not stop the app's crash reports. | *docs:* since version 18.19841.0 | Anthropic's [firewall page](https://claude.com/docs/third-party/claude-desktop/firewall) |
 
@@ -50,10 +50,24 @@ Everything was tested on one Windows 11 computer with a personal claude.ai accou
 | Umber Finch ran from December 15 to 27, 2026 on fewer than 10% of personal accounts. | *docs* | Anthropic's [article](https://support.claude.com/en/articles/19289096) |
 | On the test computer, Glistening Summit started at least once, and there is no sign of Umber Finch. | *observed* in the app's storage and logs ([details](results/2026-12-31-desktop.md#umber-finch-and-glistening-summit)) | on your computer: [LayoutXML/Umber-Finch-check](https://github.com/LayoutXML/Umber-Finch-check) |
 
+## Confirmed by others
+
+Other researchers came to the same results, on other systems and with other methods. We read their reports, but did not repeat their checks.
+
+| Statement | Who | How |
+|---|---|---|
+| Claude Desktop sends reports to Sift. | [LiteLoaderCC](https://github.com/LiteLoaderCC/claude-risk-control-report) | captured the script and two reports in 20.10192.1 on macOS |
+| Sift runs without asking for your choice. Datadog, Segment and advertising do ask. | [osauer](https://github.com/osauer/claude-sift-consent-evidence) | read the website's code of December 30 and 31, as Claude Desktop on macOS had stored it |
+| `s-cdn.anthropic.com` is the only Anthropic name that leads to a collector. | [osauer](https://github.com/osauer/claude-sift-consent-evidence) | looked up all the names in the same code |
+| As long as you have not chosen, the country decides on the website. | [osauer](https://github.com/osauer/claude-sift-consent-evidence) | the same code |
+| Crash reports go to `claude.ai`, whatever you chose. | [osauer](https://github.com/osauer/claude-sift-consent-evidence) | read the app's code |
+| Umber Finch is gone since 20.3155.2, and Glistening Summit is gone from 20.10192.1. | [LiteLoaderCC](https://github.com/LiteLoaderCC/claude-risk-control-report) | searched Anthropic's installers for macOS and Windows |
+| Mojito measures the timing of typing, not the text. | [br0kencipher](https://github.com/br0kencipher/claude-mojito-windows) | changed the typed characters in 400 comparisons on Windows: the result stayed the same |
+
 ## Not proven
 
-- **That refusing Analytics and Marketing really stops each report.** The code says so. We did not compare the traffic with and without the refusal.
-- **What Claude Desktop sends to Sift.** We saw that Sift answered, not what it received.
+- **That refusing Analytics and Marketing really stops each report.** The code says so. Nobody we know of has compared the traffic with and without the refusal.
+- **What Claude Desktop on Windows sends to Sift.** We saw that Sift answered, not what it received.
 - **That Umber Finch never ran on the test computer.** Finding no trace is not a proof.
 - **Whether Glistening Summit sent a report,** and whether the live website still contains it.
 - **That the hosts block has no side effects.** We did not test signing in, payments or account checks with it.
