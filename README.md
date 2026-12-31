@@ -573,7 +573,7 @@ A hosts block stops names, not addresses. We tried to get past it in a test brow
 
 The first four rows are [tests](results/2026-12-31-desktop.md#ways-around-the-hosts-block). The others follow from how the two locks work. We did not test a VPN for the whole computer.
 
-**We found no sign that Claude Desktop uses any of these ways:** in the hours after the block, Sift did not answer it once. What Anthropic's servers may pass on to Sift is a different matter, and no check on your computer can show it.
+**We found no sign that Claude Desktop uses any of these ways:** in the hours after the block, Sift did not answer it once, and Windows' [list of stopped connections](results/2026-12-31-desktop.md#ways-around-the-hosts-block) has no attempt by the app. What Anthropic's servers may pass on to Sift is a different matter, and no check on your computer can show it.
 
 **A second lock: the firewall.** On Windows, run this in PowerShell as administrator, in addition to the hosts block:
 
