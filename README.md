@@ -266,7 +266,7 @@ ipconfig /flushdns
 
 Then quit Claude Desktop (tray icon → Quit) and your browser and start them again. A page that is already open keeps the script it has loaded.
 
-To check the result, run `curl.exe -I https://s-cdn.anthropic.com/js/s-122.js`. It should answer `Could not resolve host`. On our test machine the names also stopped resolving in Chrome and in Claude Desktop's built-in browser. We did not re-test a claude.ai page with the block on.
+To check the result, run `curl.exe -I https://s-cdn.anthropic.com/js/s-122.js`. It should answer `Could not resolve host`. On our test machine the names also stopped resolving in Chrome and in Claude Desktop's built-in browser. After a restart with the block on, Claude Desktop opened normally and stayed signed in, and its network state file recorded no new contact with Sift. We did not re-test a claude.ai page in a browser.
 
 The block does not stop:
 - Datadog measurements that go through `claude.ai`: turn off Analytics [in the apps](#3-in-the-apps);
