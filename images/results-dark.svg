@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 816 326" role="img" aria-labelledby="t d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#9198a1">
+  <title id="t">Telemetry events per run, default settings and safe configuration</title>
+  <desc id="d">Default settings. Short prompt, CLI 2.1.347: 200; Short prompt, Desktop engine 2.1.345: 262; Short prompt, CLI 2.1.354, mean of 3: 208; Short prompt, Desktop engine 2.1.358, mean of 2: 239; Longer runs, CLI 2.1.347, Runs a shell command: 271; Longer runs, CLI 2.1.347, 75-second session: 326. With the safe configuration every one of these setups sent 0 events.</desc>
+  <!-- Bars start at x = 262; one event is 1.1 wide. -->
+  <text y="20" font-size="20" font-weight="600" fill="#f0f6fc">Telemetry events per run</text>
+  <rect y="34" width="14" height="14" rx="3" fill="#338ced"/>
+  <text x="22" y="46">Usage analytics, to Anthropic</text>
+  <rect x="262" y="34" width="14" height="14" rx="3" fill="#e76624"/>
+  <text x="284" y="46">Operational logs, to Datadog</text>
+
+  <text x="262" y="84" font-weight="600" fill="#f0f6fc">Default settings</text>
+  <text x="680" y="84" font-weight="600" fill="#f0f6fc">Safe configuration</text>
+  <text y="84" font-weight="600" fill="#f0f6fc">Short prompt</text>
+  <text y="109">CLI 2.1.347</text>
+  <rect x="262" y="96" width="173.9" height="16" fill="#338ced"/>
+  <path d="M437.9 96H478a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4H437.9z" fill="#e76624"/>
+  <text x="490" y="109" font-weight="600" fill="#f0f6fc">200</text>
+  <text x="680" y="109" font-weight="600" fill="#f0f6fc">0</text>
+  <text y="139">Desktop engine 2.1.345</text>
+  <rect x="262" y="126" width="217.9" height="16" fill="#338ced"/>
+  <path d="M481.9 126H546.2a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4H481.9z" fill="#e76624"/>
+  <text x="558.2" y="139" font-weight="600" fill="#f0f6fc">262</text>
+  <text x="680" y="139" font-weight="600" fill="#f0f6fc">0</text>
+  <text y="169">CLI 2.1.354, mean of 3</text>
+  <rect x="262" y="156" width="186" height="16" fill="#338ced"/>
+  <path d="M450 156H487.2a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4H450z" fill="#e76624"/>
+  <text x="499.2" y="169" font-weight="600" fill="#f0f6fc">208</text>
+  <text x="680" y="169" font-weight="600" fill="#f0f6fc">0</text>
+  <text y="199">Desktop engine 2.1.358, mean of 2</text>
+  <rect x="262" y="186" width="215.1" height="16" fill="#338ced"/>
+  <path d="M479.1 186H520.9a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4H479.1z" fill="#e76624"/>
+  <text x="532.9" y="199" font-weight="600" fill="#f0f6fc">239</text>
+  <text x="680" y="199" font-weight="600" fill="#f0f6fc">0</text>
+  <text y="250" font-weight="600" fill="#f0f6fc">Longer runs, CLI 2.1.347</text>
+  <text y="275">Runs a shell command</text>
+  <rect x="262" y="262" width="231.1" height="16" fill="#338ced"/>
+  <path d="M495.1 262H556.1a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4H495.1z" fill="#e76624"/>
+  <text x="568.1" y="275" font-weight="600" fill="#f0f6fc">271</text>
+  <text x="680" y="275" font-weight="600" fill="#f0f6fc">0</text>
+  <text y="305">75-second session</text>
+  <rect x="262" y="292" width="272.9" height="16" fill="#338ced"/>
+  <path d="M536.9 292H616.6a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4H536.9z" fill="#e76624"/>
+  <text x="628.6" y="305" font-weight="600" fill="#f0f6fc">326</text>
+  <text x="680" y="305" font-weight="600" fill="#f0f6fc">0</text>
+  <path d="M261.5 90V314" stroke="#3d444d"/>
+</svg>
