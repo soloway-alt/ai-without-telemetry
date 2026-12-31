@@ -7,15 +7,16 @@ Turn off Claude Code's telemetry using documented settings only, then check the 
   <img src="images/one-prompt-light.svg" width="100%" alt="One short prompt to Claude Code. With default settings we captured 231 telemetry events: 194 usage analytics events to Anthropic and 37 log events to Datadog. With the safe configuration, none. Claude answered in both runs.">
 </picture>
 
-Last checked on 2026-12-31 with Claude Code 2.1.354 (npm) and 2.1.358 (inside Claude Desktop), on Windows 11. The picture shows version 2.1.358: of our seven default runs with a short prompt, the middle one by number of events, and the same prompt with the safe configuration.
+Last checked on 2026-12-31 with Claude Code 2.1.354 (npm) and 2.1.358 (inside Claude Desktop) and with Claude Desktop 20.10192.1, on Windows 11. The picture shows version 2.1.358: of our seven default runs with a short prompt, the middle one by number of events, and the same prompt with the safe configuration.
 
 | You want to | Go to |
 |---|---|
 | turn telemetry off | [The safe configuration](#the-safe-configuration) |
 | check your own computer | [Verify it yourself](#verify-it-yourself) |
 | see what we measured | [Results](#results) |
+| see the evidence for each statement | [Evidence](EVIDENCE.md) |
 | know what is still sent | [What still leaves your machine](#what-still-leaves-your-machine) |
-| stop Sift and Datadog in the apps | [Sift and Datadog in the apps](#sift-and-datadog-in-the-apps) |
+| stop what the apps send | [What the apps send, and what stops it](#what-the-apps-send-and-what-stops-it) |
 | go back to the defaults | [Revert](#revert) |
 
 > [!NOTE]
@@ -32,7 +33,7 @@ Last checked on 2026-12-31 with Claude Code 2.1.354 (npm) and 2.1.358 (inside Cl
 - [What DISABLE\_TELEMETRY does not cover](#what-disable_telemetry-does-not-cover)
 - [What you give up](#what-you-give-up)
 - [What this does not cover](#what-this-does-not-cover)
-- [Sift and Datadog in the apps](#sift-and-datadog-in-the-apps)
+- [What the apps send, and what stops it](#what-the-apps-send-and-what-stops-it)
 - [Deliberately not used](#deliberately-not-used)
 - [Verify it yourself](#verify-it-yourself)
 - [Troubleshooting](#troubleshooting)
@@ -89,9 +90,9 @@ flowchart LR
 - **One documented variable does it: `DISABLE_TELEMETRY`.** No analytics, no Datadog, no feature-flag request. We checked this through a logging proxy, and the Datadog result also without the proxy, by watching the process's TCP connections in Windows.
 - **No on-screen switch does it.** In Claude Desktop, Settings → Privacy → Analytics governs the app's own analytics. In the app's code, we found nothing that passes this choice on to Code sessions for personal claude.ai accounts: the app sets Claude Code's telemetry switches only in third-party (enterprise gateway) mode.
 - **One exception.** If `CLAUDE_CODE_ENABLE_TELEMETRY=1` is also set, Claude Code still exports OpenTelemetry data to the collector configured for it. See [What DISABLE_TELEMETRY does not cover](#what-disable_telemetry-does-not-cover).
-- **The apps have collectors of their own.** claude.ai, the Claude Desktop window and the Claude in Chrome extension also use Sift, Datadog or Sentry. The safe configuration does not touch them, and refusing Analytics does not stop Sift. See [Sift and Datadog in the apps](#sift-and-datadog-in-the-apps).
+- **The apps have collectors of their own,** and the safe configuration does not touch them. Refusing Analytics and Marketing in the app stops some of them, Sift needs a hosts block, and a few reports have no off switch for personal accounts. See [What the apps send, and what stops it](#what-the-apps-send-and-what-stops-it).
 - **It has a price.** Turning telemetry off also stops feature flags, so a few flag-gated features go away. See [What you give up](#what-you-give-up).
-- **It has limits.** Claude Desktop's own crash reports, for example, have no documented off switch for personal accounts. See [What this does not cover](#what-this-does-not-cover).
+- **It has limits.** We tested print mode, a personal account and Windows 11 only. See [What this does not cover](#what-this-does-not-cover).
 
 **What "Safe" means.** Documented switches only: no hidden flags, no patched binaries, no edited caches, no blocked hosts, nothing that weakens a safety check.
 
@@ -103,6 +104,8 @@ flowchart LR
 | *observed* | seen in the running app or browser |
 | *docs* | Anthropic's documentation says so |
 | *code* | read in the program's code (static analysis), not seen on the network |
+
+[EVIDENCE.md](EVIDENCE.md) lists the important statements one by one, with their proof and a way to repeat each check. It also lists what is not proven.
 
 ## The safe configuration
 
@@ -131,7 +134,7 @@ Add these to the `env` object of your user settings file. Merge them into what i
 Ready-made: [`config/settings.json`](config/settings.json) and, for Windows, [`config/settings.windows.json`](config/settings.windows.json).
 
 > [!TIP]
-> **Windows with Git Bash installed:** also add `"CLAUDE_CODE_USE_POWERSHELL_TOOL": "1"`. With feature flags off, Claude Code uses Git Bash only and drops its PowerShell tool. This documented switch brings the tool back. The documentation says the tool is on by default for claude.ai accounts, but with telemetry off it was still missing in 2.1.354 and 2.1.358 unless this variable was set.
+> **Windows with Git Bash installed:** also add `"CLAUDE_CODE_USE_POWERSHELL_TOOL": "1"`. With feature flags off, Claude Code uses Git Bash only and drops its PowerShell tool. This documented switch brings the tool back. The documentation says the tool is on by default for claude.ai accounts, but with telemetry off it was still missing in 2.1.354 and 2.1.358 unless this variable was set. In a session opened from Claude Desktop's Code tab, the tool was there without it *(observed)*.
 
 | Variable | What it turns off *(docs)* | What we saw |
 |---|---|---|
@@ -177,7 +180,7 @@ Then quit Claude Desktop completely (tray icon → Quit), start it again, and op
 
 ### 3. In the apps
 
-- **Claude Desktop:** Settings → Privacy → "Your privacy choices". Turn off Analytics and Marketing, for every account you are signed in with. This covers the desktop app's own analytics. It does not cover Claude Code, and it does not stop [Sift](#sift-and-datadog-in-the-apps).
+- **Claude Desktop and claude.ai:** Settings → Privacy → "Your privacy choices". Turn off Analytics and Marketing, for every account you are signed in with. Do this even if you never touched them: in many countries, for example the United States, both are on until you refuse *(code)*. This stops the apps' own analytics, page measurements and advertising events *(code)*. It does not cover Claude Code, and it does not stop [Sift](#what-we-know-about-sift).
 - **Model training:** a separate account setting at [claude.ai/settings/data-privacy-controls](https://claude.ai/settings/data-privacy-controls). None of the variables above changes it.
 
 ### 4. Check the result
@@ -211,6 +214,7 @@ The raw numbers, the exact commands and the open points of each day:
 | [2026&#8209;12&#8209;15](results/2026-12-15-windows.md) | the safe configuration in every form, on CLI 2.1.347 and desktop engine 2.1.345 | 17 |
 | [2026&#8209;12&#8209;16](results/2026-12-16-windows.md) | how variables read their values, broader switches, the attribution header, connectors, OpenTelemetry and `WebFetch` | 9 |
 | [2026&#8209;12&#8209;31](results/2026-12-31-windows.md) | newer versions, and Sift and Datadog in the apps | 15 |
+| [2026&#8209;12&#8209;31, desktop app](results/2026-12-31-desktop.md) | what Claude Desktop contacts, and what its files contain | no prompts |
 
 <details>
 <summary>Every setup, with sizes and versions</summary>
@@ -274,7 +278,7 @@ During each 75-second run we read the Windows TCP table of the Claude Code proce
 |---|---|
 | Claude Code CLI (npm, native Bun AOT binary `bin/claude.exe`) | 2.1.347, 2.1.354 |
 | Claude Code engine bundled with Claude Desktop | 2.1.345, 2.1.358 |
-| Claude Desktop (Windows, MSIX) | 19.9903.1, 20.10192.1 (mostly code reading, see [limitations](#what-this-does-not-cover)) |
+| Claude Desktop (Windows, MSIX) | 19.9903.1, 20.10192.1, 20.12914.0 (code reading); in 20.10192.1 also [what the running app contacted](results/2026-12-31-desktop.md) |
 | Claude in Chrome extension | 1.0.127 (code reading only) |
 | Operating system | Windows 11 Pro |
 | Account | personal claude.ai subscription |
@@ -368,10 +372,8 @@ On the model picker: the debug log shows `[servedCatalog] off (flag)`, and `clau
 
 **Claude Desktop**
 
-- **Its own crash and error reports.** The app sends them through `claude.ai/api/landfill/…`, and we found no documented off switch for personal accounts *(code)*. Anthropic documents `disableEssentialTelemetry` and `disableNonessentialTelemetry` [for third-party mode only](https://claude.com/docs/third-party/claude-desktop/telemetry), and the app's code drops these keys for personal claude.ai sign-ins.
-- **Its own analytics.** Covered by the in-app Analytics toggle *(code)*. The toggle does not stop Sift, see [Sift and Datadog in the apps](#sift-and-datadog-in-the-apps).
-- **A session started from the Code tab.** We ran the engine that Claude Desktop bundles, with the variables the app sets for personal accounts, but started it ourselves. We did not capture a session started from the app's window.
-- **The ended fraud-prevention test, known as "Umber Finch".** [Anthropic says](https://support.claude.com/en/articles/19289096) that it ran from December 15 to 27, 2026 on fewer than 10% of personal accounts, and collected device identifiers and details about hardware, system and network settings. According to the same article, the code is removed in 20.3155.2 (stable channel), 20.9373.0 (latest) and 19.39161.8 (staggered). Update the app if yours is older. We searched all files of 20.10192.1 for the name and found nothing.
+- **The app's own reports.** Analytics, crash reports and Sift belong to the app, not to Claude Code. [What the apps send, and what stops it](#what-the-apps-send-and-what-stops-it) lists them, with those that have no off switch.
+- **The traffic of a session opened from the Code tab.** The variables reach such a session: we found them in its environment *(observed)*. On the network, we tested the engine that the app bundles, with the variables the app sets for personal accounts, but started it ourselves.
 
 **Claude Code**
 
@@ -383,13 +385,13 @@ On the model picker: the debug log shows `[servedCatalog] off (flag)`, and `clau
 
 **Everything else**
 
-- **claude.ai in a browser, and the mobile apps.** On claude.ai we only looked at [Sift and Datadog](#sift-and-datadog-in-the-apps). We did not check the mobile apps.
+- **claude.ai in a browser, and the mobile apps.** For claude.ai, see [What the apps send, and what stops it](#what-the-apps-send-and-what-stops-it). We did not check the mobile apps.
 - **Server-side logs.** Whatever Anthropic records on its servers when it answers your requests.
 - **macOS and Linux.** Only Windows 11 was tested.
 
-## Sift and Datadog in the apps
+## What the apps send, and what stops it
 
-The safe configuration covers Claude Code only. The claude.ai site, the Claude Desktop window, which shows that site, and the Claude in Chrome extension have collectors of their own:
+The safe configuration covers Claude Code only. The claude.ai site, the Claude Desktop window, which shows that site, and the Claude in Chrome extension send reports of their own. This diagram shows the ones for outside companies:
 
 ```mermaid
 ---
@@ -398,8 +400,8 @@ config:
     wrappingWidth: 300
 ---
 flowchart LR
-    accTitle: Which Claude programs contact Sift, Datadog and Sentry
-    accDescr: claude.ai and the Claude Desktop window contact Sift directly and Datadog mostly through claude.ai itself. The Chrome extension contacts Datadog and Sentry. Claude Code contacts Datadog, which the safe configuration stops.
+    accTitle: Which outside companies the Claude programs report to, and what stops it
+    accDescr: Claude Code reports to Datadog, which the safe configuration stops. The Chrome extension reports to Datadog and Sentry, which only a hosts block stops. claude.ai and the Claude Desktop window report to Datadog and to advertising companies, which refusing Analytics and Marketing stops, and to Sift, which only a hosts block stops.
 
     CODE["Claude Code"]
     EXT["Claude in Chrome<br>extension"]
@@ -409,40 +411,75 @@ flowchart LR
     INT["Datadog<br>browser-intake-us5-datadoghq.com"]
     SEN["Sentry<br>o1158394.ingest.us.sentry.io"]
     RUM["Datadog, through the site<br>claude.ai/api/v2/rum"]
+    ADS["Google, Meta, Microsoft and others,<br>through a.claude.ai"]
     SIFT["Sift<br>s-cdn.anthropic.com"]
 
     CODE -.-x|"logs"| LOG
     CODE -.-x|"error reports"| INT
     EXT -->|"page measurements"| INT
     EXT -->|"error reports"| SEN
-    WEB -->|"fallback"| INT
-    WEB -->|"page measurements"| RUM
+    WEB -.->|"fallback"| INT
+    WEB -.->|"page measurements"| RUM
+    WEB -.->|"advertising events"| ADS
     WEB -->|"fraud checks"| SIFT
 
     classDef pc fill:#57606a,stroke:#57606a,color:#ffffff
     classDef sift fill:#007a63,stroke:#007a63,color:#ffffff
     classDef datadog fill:#b8480f,stroke:#b8480f,color:#ffffff
     classDef sentry fill:#6a4ce2,stroke:#6a4ce2,color:#ffffff
+    classDef ads fill:#a0307a,stroke:#a0307a,color:#ffffff
     class WEB,EXT,CODE pc
     class SIFT sift
     class RUM,INT,LOG datadog
     class SEN sentry
+    class ADS ads
 ```
 
-*Dotted lines with a cross: stopped by the safe configuration. The rest needs a step of its own:*
+*Dotted line with a cross: stopped by the safe configuration. Dotted arrow: stopped by refusing Analytics and Marketing in the app, according to the code. Solid arrow: only a hosts block stops it.*
 
-| Address | What it is | Used by | What stops it |
+### What you can stop
+
+| What | Sent by | Address | What stops it |
 |---|---|---|---|
-| `s-cdn.anthropic.com` | Sift, a fraud-detection service: the script `js/s-122.js` and its reports | claude.ai, Claude Desktop | No documented switch found. A [host block](#optional-block-the-hosts) does. |
-| `claude.ai/api/v2/rum` | Datadog page measurements, sent through the site itself | claude.ai, Claude Desktop | Turning off Analytics *(code)*. A host block cannot. |
-| `browser-intake-us5-datadoghq.com` | Datadog: page measurements | the extension; claude.ai and Claude Desktop as a fallback | A host block. On claude.ai and in Claude Desktop, also turning off Analytics *(code)*. |
-| `browser-intake-us5-datadoghq.com` | Datadog: error reports | Claude Code | `DISABLE_TELEMETRY=1` *(code)* |
-| `http-intake.logs.us5.datadoghq.com` | Datadog: operational logs | Claude Code | `DISABLE_TELEMETRY=1` *(live run)* |
-| `o1158394.ingest.us.sentry.io` | Sentry: error reports | the extension | A host block. |
+| **Usage analytics** | claude.ai, Claude Desktop | `claude.ai/api/event_logging/…` | [refusing Analytics](#3-in-the-apps) *(code)* |
+| **Page measurements,** to Datadog | claude.ai, Claude Desktop | `claude.ai/api/v2/rum`; as a fallback `browser-intake-us5-datadoghq.com` | [refusing Analytics](#3-in-the-apps) *(code)* |
+| **Delays of typing and of the interface,** known as Mojito | claude.ai, Claude Desktop | `claude.ai/api/mojito/v1` | [refusing Analytics](#3-in-the-apps) *(code)* |
+| **Advertising events,** for Google, Meta, Microsoft and others | claude.ai, Claude Desktop | a hidden frame on `a.claude.ai` | [refusing Analytics or Marketing](#3-in-the-apps) *(code)* |
+| **Fraud checks,** by Sift | claude.ai, Claude Desktop | `s-cdn.anthropic.com` | only a [hosts block](#optional-block-the-hosts) *(observed)*; we found no documented switch |
+| **Page measurements and error reports** of the extension, to Datadog and Sentry | Claude in Chrome | `browser-intake-us5-datadoghq.com`, `o1158394.ingest.us.sentry.io` | a [hosts block](#optional-block-the-hosts) |
+| **Logs and error reports** of Claude Code, to Datadog | Claude Code | `http-intake.logs.us5.datadoghq.com`, `browser-intake-us5-datadoghq.com` | the [safe configuration](#the-safe-configuration) *(logs: live run; error reports: code)* |
 
-The extension reads the Analytics choice of your account, but a flag on Anthropic's side decides whether that choice counts *(code)*. So we do not list it as a way to stop the extension.
+- **Advertising events are few** *(code)*: a new account, the end of the introduction, a payment or a new plan, and some public pages when you open them from an ad. For Google, they carry a hash of your email address.
+- **The extension** reads the Analytics choice of your account, but a flag on Anthropic's side decides whether that choice counts *(code)*. So we do not list it as a way to stop the extension.
 
-On 2026-12-31 we searched Claude Desktop 20.10192.1, the extension 1.0.127, Claude Code 2.1.354 and 2.1.358, and the live code of claude.ai for these addresses. Details: [`results/2026-12-31-windows.md`](results/2026-12-31-windows.md#part-2-sift-and-datadog-in-the-apps).
+### What you cannot stop, or should not
+
+This is for personal accounts.
+
+| What | Address | Good to know |
+|---|---|---|
+| **Crash and error reports** of the app, with memory dumps | `claude.ai/api/landfill/…` | Anthropic's release notes say that a dump can hold conversation text. Since 18.19841.0, [blocking Sentry does not stop these reports](https://claude.com/docs/third-party/claude-desktop/firewall) *(docs)*. |
+| **Failure notices,** for example about a failed update | `claude.ai/api/event_logging/v2/batch` | They name no account, and do not ask for the Analytics choice *(code)*. |
+| **Update check** with an ID of the installation | `api.anthropic.com/api/desktop/…/update` | A policy can stop it, but security updates stop with it: [not recommended](#deliberately-not-used). |
+| **Request headers** with app and system version, device class and memory | every request to `claude.ai` | Nothing turns them off *(code)*. |
+| **Linked computer:** its name and platform | `claude.ai/api/…/cowork/remote_devices` | Part of the feature that lets Claude use this computer from your other devices. The app's setting "Allow Claude access to this computer" decides whether Claude may *(code)*. |
+| **Address check** in the app's built-in browser: site and path of a page | `claude.ai/api/web/url_hash_check/…` | A safety check before Claude opens or reads a page. Leave it on. |
+
+Anthropic documents switches for crash reports and analytics [in third-party mode only](https://claude.com/docs/third-party/claude-desktop/telemetry), and the app ignores them for personal accounts *(docs, code)*. What each report contains is in the [results](results/2026-12-31-desktop.md#what-the-apps-code-sends).
+
+<details>
+<summary>Other companies, contacted only when you use a feature</summary>
+
+| Company | Where | What for |
+|---|---|---|
+| Stripe | payment pages | payments, with a check of the device against payment fraud |
+| hCaptcha | sign-in, codes by email, invitations | telling people and programs apart |
+| Intercom | support chat | support |
+| Google | lists of connectors and websites | their icons, so Google learns the names of the sites |
+
+All of this is from the site's code. A block would break the feature, so leave them alone.
+
+</details>
 
 <details>
 <summary>Similar names that are not collectors in use</summary>
@@ -453,12 +490,21 @@ On 2026-12-31 we searched Claude Desktop 20.10192.1, the extension 1.0.127, Clau
 
 </details>
 
+### Checks that Anthropic has removed
+
+There is nothing to turn off here. Update the app if yours is older.
+
+- **Umber Finch,** a fraud-prevention test in Claude Desktop. [Anthropic says](https://support.claude.com/en/articles/19289096) that it ran from December 15 to 27, 2026 on fewer than 10% of personal accounts, and collected device identifiers and details about hardware, system and network settings. According to the same article, the code is removed in 20.3155.2 (stable channel), 20.9373.0 (latest) and 19.39161.8 (staggered). We found nothing of it in 20.10192.1 and 20.12914.0 *(code)*.
+- **Glistening Summit,** a check of browser and device details in the website's code, [described by other researchers](https://github.com/LiteLoaderCC/claude-risk-control-report). It is not in the files of these two versions either *(code)*. We did not search the live website for it.
+
+To see whether they ran on your computer, use [LayoutXML/Umber-Finch-check](https://github.com/LayoutXML/Umber-Finch-check), a read-only script for Windows, macOS and Linux. Our own check is [`node verify/desktop.mjs code`](#check-the-apps).
+
 ### What we know about Sift
 
-- **It is Sift's server under an Anthropic name.** `s-cdn.anthropic.com` is a DNS alias of `b-0.hexagon-cdn.com`, its certificate is issued to Sift Science, Inc., and the script is byte-identical to the one on `cdn.sift.com`. This is public data, and you can [repeat the check](results/2026-12-31-windows.md#sift). Anthropic [lists Sift](https://trust.anthropic.com/subprocessors) as a subprocessor for fraud and abuse detection.
+- **It is Sift's server under an Anthropic name.** `s-cdn.anthropic.com` is a DNS alias of `b-0.hexagon-cdn.com`, its certificate is issued to Sift Science, Inc., and the script is byte-identical to the one on `cdn.sift.com`. This is public data, and you can [repeat the check](results/2026-12-31-windows.md#sift). Of 74 Anthropic names in the app's code, it is [the only one that leads to a collector](results/2026-12-31-desktop.md#where-anthropics-own-addresses-lead). Anthropic [lists Sift](https://trust.anthropic.com/subprocessors) as a subprocessor for fraud and abuse detection.
 - **Refusing Analytics and Marketing does not stop it** *(observed in Chrome)*. With both refused, opening the claude.ai start page loaded the script and sent a report with 78 fields. Among them were the page title and the account, session and device IDs.
-- **Claude Desktop contacts it too** *(observed)*. The app's own network state file recorded the host within a minute of the app's start. We did not capture what was sent.
-- **Chat titles.** A [report captured in September 2026](https://github.com/DavidBellamy/claude-sift-beacon-evidence) by another researcher contained the title of a private chat. The site's code of 2026-12-31 skips these reports on chat, Cowork, Code and artifact pages, but not on others, such as the start page and the chat list *(code)*.
+- **Claude Desktop contacts it too** *(observed)*. The app's own network records show an answer from Sift within a minute of the app's start. We did not capture what was sent.
+- **Chat titles.** A [report captured in September 2026](https://github.com/DavidBellamy/claude-sift-beacon-evidence) by another researcher contained the title of a private chat. The site's code of 2026-12-31 skips these reports on chat, Cowork, Code and artifact pages, but not on others, such as the start page and the chat list *(code)*. On the same day, the site began to replace the page title in these reports with "Claude", [another researcher found](https://github.com/osauer/claude-sift-consent-evidence).
 - **Claude Code does not use it.** The binaries contain no Sift address, and Cowork has `s-cdn.anthropic.com` on its own list of blocked hosts *(code)*.
 
 ### Optional: block the hosts
@@ -478,12 +524,27 @@ ipconfig /flushdns
 
 Then quit Claude Desktop (tray icon → Quit) and your browser and start them again. A page that is already open keeps the script it has loaded.
 
-To check the result, run `curl.exe -I https://s-cdn.anthropic.com/js/s-122.js`. It should answer `Could not resolve host`. On our test machine the names also stopped resolving in Chrome and in Claude Desktop's built-in browser. After a restart with the block on, Claude Desktop opened normally and stayed signed in, and its network state file recorded no new contact with Sift. We did not re-test a claude.ai page in a browser.
+To check the result, run `curl.exe -I https://s-cdn.anthropic.com/js/s-122.js`. It should answer `Could not resolve host`. On our test machine the names also stopped resolving in Chrome and in Claude Desktop's built-in browser. After a restart with the block on, Claude Desktop opened normally and stayed signed in, and [its records show no new answer from Sift](results/2026-12-31-desktop.md#which-collectors-the-app-contacted). You can repeat that with [`node verify/desktop.mjs contacts`](#check-the-apps). We did not re-test a claude.ai page in a browser.
 
 The block does not stop:
 - Datadog measurements that go through `claude.ai`: turn off Analytics [in the apps](#3-in-the-apps);
 - Claude Desktop's crash and error reports, which also go to `claude.ai`;
 - new addresses: check again after updates.
+
+<details>
+<summary>More names, as a second lock</summary>
+
+The safe configuration and your choices in the app already stop these. A block also holds if a choice gets lost, for example when you sign in with another account:
+
+| Name | Who uses it |
+|---|---|
+| `a.claude.ai`, `a.claude.com`, `a.anthropic.com` | the hidden frame for advertising events |
+| `a-api.anthropic.com`, `a-cdn.anthropic.com` | Segment, the website's analytics |
+| `http-intake.logs.us5.datadoghq.com` | Claude Code, for its logs to Datadog |
+
+On the test computer, Claude Desktop and Claude Code kept working with these six names blocked as well *(observed)*.
+
+</details>
 
 To undo it, delete the added lines from the hosts file.
 
@@ -496,6 +557,8 @@ To undo it, delete the added lines from the hosts file.
 | [`DO_NOT_TRACK=1`](https://code.claude.com/docs/en/env-vars) | Same effect as `DISABLE_TELEMETRY` *(docs; live run `dnt-one`)*. Use either one. We use `DISABLE_TELEMETRY`, which cannot be turned back on by mistake with `0`. |
 | `CLAUDE_CODE_GB_DISK_CACHE_WHEN_TELEMETRY_OFF` | Undocumented. It brings back flag-gated features from the last cached flags, but freezes them, including Anthropic's remote kill switches. |
 | `CI=1` for Claude Desktop | Undocumented. It stops the app's crash reports, but every program started from the app then behaves as if it were running in CI. |
+| Policy keys of Claude Desktop: `disableEssentialTelemetry`, `disableNonessentialTelemetry`, `disableNonessentialServices` | Documented for third-party mode only. The app ignores them for personal accounts *(docs, code)*. |
+| Policy key `disableAutoUpdates` | It ends the update check with its ID, for personal accounts too *(code)*. But the app then gets no updates at all, security fixes included *(docs)*. |
 | Editing `cachedGrowthBookFeatures`, codename flag variables | Forces server-controlled features. Unsupported, and the server can override it. |
 | Patching the Claude Code binary or its JavaScript, mod loaders for Claude Desktop | Modifies signed software. The mod loader we looked at also needs administrator rights and turns off the app's integrity check. |
 | Blocking hosts (hosts file, firewall) | Analytics share `api.anthropic.com` and `claude.ai` with the product itself. Blocking only Datadog leaves the main analytics stream untouched. Sift is a different case: it has its own host and no documented switch, so a block for it is described separately as [optional](#optional-block-the-hosts). |
@@ -504,7 +567,7 @@ To undo it, delete the added lines from the hosts file.
 
 ## Verify it yourself
 
-Every check sends one short prompt, so it uses a little of your plan.
+The checks of Claude Code send one short prompt each, so they use a little of your plan. The [checks of the apps](#check-the-apps) send nothing.
 
 ### Quick check, no extra tools
 
@@ -602,11 +665,35 @@ Expected result: `direct-default` connects to `http-intake.logs.us5.datadoghq.co
 
 Analytics go to `api.anthropic.com`, the same address as the model requests, so only the proxy can tell them apart. This check confirms the Datadog result. It also lists every address, and `analyze.mjs` marks the run `INCONCLUSIVE` if DNS does not match an address to a known host.
 
+### Check the apps
+
+[`verify/desktop.mjs`](verify/desktop.mjs) looks at Claude Desktop. It only reads files, and it needs nothing but Node.js.
+
+```bash
+node verify/desktop.mjs contacts   # when did the app last get an answer from each collector?
+node verify/desktop.mjs code       # which collectors do the installed files contain?
+```
+
+| You see in `contacts` | It means |
+|---|---|
+| a last answer from Sift after you set the [hosts block](#optional-block-the-hosts) and restarted the app | the block does not work |
+| an older last answer from Sift, and a recent one from the control `claude.ai` | the block works |
+| `-` | no record of this server |
+
+For the browser, add `--data` with the folder of its profile, for example `"$LOCALAPPDATA/Google/Chrome/User Data/Default"` in Git Bash. On macOS and Linux, pass the app's folders with `--data` and `--app`; we did not test these systems.
+
+Analytics, page measurements and crash reports go to `claude.ai` itself, so `contacts` cannot tell them apart. A recording can:
+1. In Claude Desktop's menu, choose Help → Troubleshooting → Record Net Log (30s), and use the app for half a minute. The app saves `claude-netlog-….json` to your downloads folder.
+2. Run `node verify/desktop.mjs netlog <file>`. It counts the requests to each collector.
+3. Delete the recording. It contains the addresses of everything the app contacted, with IDs.
+
+We tested step 2 with a recording from a plain Chromium, not with one from the app.
+
 ### What the scripts record
 
 - **Not recorded:** headers, tokens, cookies, prompt text, field values and responses.
-- **Private:** the raw logs in `verify/logs`. They are ignored by git, but contain account and server IDs, and the debug logs contain local paths.
-- **To share:** the output of [`verify/analyze.mjs`](verify/analyze.mjs), which masks the IDs. With your personal settings loaded, `--list` still shows the names of synced skills and npm packages: check it before you share it.
+- **Private:** the raw logs in `verify/logs`, and recordings made by the app. They are ignored by git, but contain account and server IDs, and the debug logs contain local paths.
+- **To share:** the output of [`verify/analyze.mjs`](verify/analyze.mjs), which masks the IDs. With your personal settings loaded, `--list` still shows the names of synced skills and npm packages: check it before you share it. The output of `verify/desktop.mjs` contains dates, but no IDs, no paths and no addresses other than the known collectors, as long as you leave out `--list`.
 
 <details>
 <summary>What the proxy logs, and how its certificate works</summary>
@@ -663,7 +750,7 @@ Analytics go to `api.anthropic.com`, the same address as the model requests, so 
 - **Completeness control.** Through the proxy, no connection other than the proxy itself appeared. Without the proxy, the Datadog address appeared in the default run only.
 - **Two engines.** The bundled engine ran with the variables the app sets for personal accounts: `CLAUDE_CODE_ENTRYPOINT=claude-desktop` and `BUN_ENABLE_CRASH_REPORTING=0`.
 - **Packaging in 2.1.347** *(code)*. The npm package `@anthropic-ai/claude-code@2.1.347` no longer ships a JavaScript `cli.js` bundle. It installs a native compiled Bun AOT executable (`bin/claude.exe`, ~315 MB) with no extractable JavaScript or bytecode (`contents=0`, `bytecode=0`) and with `--no-crash-report-upload` compiled into the binary (suppressing `bun.report`). Public analyses and patching tools designed around `cli.js` or unpacked `.bun` JS bundles are therefore outdated for 2.1.347. 2.1.354 is still a single `bin/claude.exe` without `cli.js`.
-- **Desktop app statements** come from reading the app's shipped JavaScript (`app.asar`, version 19.9903.1), not from a network capture. On 2026-12-31 we checked these again in 20.10192.1: the telemetry switches passed to Claude Code, the crash report address, the Analytics choice, Sift and Datadog.
+- **Desktop app statements** come from reading the app's shipped JavaScript, first in 19.9903.1 and on 2026-12-31 again in 20.10192.1 and 20.12914.0, not from a network capture. What the running app contacted comes from its own network records and from the Windows connection table. With a personal account, the window runs the live website, which can be newer than the copy we read: [details](results/2026-12-31-desktop.md#the-installed-files-are-only-half-of-the-app).
 
 </details>
 
@@ -689,7 +776,11 @@ Results from macOS, Linux and newer Claude Code versions are welcome. Open an is
 - your operating system and `claude --version`;
 - the output of `node verify/analyze.mjs <labels> --list`, which masks account and server IDs, but not the names of synced skills and npm packages.
 
-Never attach the raw files from `verify/logs`.
+For Claude Desktop, the output of `node verify/desktop.mjs contacts` and `node verify/desktop.mjs code` helps, too.
+
+If you can show that a statement in [EVIDENCE.md](EVIDENCE.md) is wrong, please open an issue, with the check that shows it.
+
+Never attach the raw files from `verify/logs` or a recording made by the app.
 
 ## Related work
 
@@ -697,14 +788,20 @@ Never attach the raw files from `verify/logs`.
 - [wtfwhs/tengu-decoded](https://github.com/wtfwhs/tengu-decoded): Claude Code internals (feature flags and telemetry), with an opt-out matrix derived from the code.
 - [Pyroxin/opinionated-claude-skills](https://github.com/Pyroxin/opinionated-claude-skills): includes `extras/harden-claude-config.sh`, a settings hardening script built on documented switches.
 - [DavidBellamy/claude-sift-beacon-evidence](https://github.com/DavidBellamy/claude-sift-beacon-evidence): a captured Sift report from Claude Desktop with a chat title.
+- [osauer/claude-sift-consent-evidence](https://github.com/osauer/claude-sift-consent-evidence): Sift, consent and advertising in the site's code, with captured reports from macOS.
 - [Symbolic Software: Umber Finch](https://symbolic.software/blog/2026-12-29-umber-finch/): an analysis of the ended fraud-prevention test in Claude Desktop.
+- [LiteLoaderCC/claude-risk-control-report](https://github.com/LiteLoaderCC/claude-risk-control-report): Umber Finch, Glistening Summit and Sift in detail.
+- [LayoutXML/Umber-Finch-check](https://github.com/LayoutXML/Umber-Finch-check): a read-only script that looks for traces of these three on your computer.
+- [br0kencipher/claude-mojito-windows](https://github.com/br0kencipher/claude-mojito-windows): the measurement of typing delays in Claude Desktop.
+- [Motzumoto/claude-guard](https://github.com/Motzumoto/claude-guard): blocks Sift in the hosts file and checks the block every day, with full system rights. We did not test it.
 
 Since Claude Code 2.1.347 ships without an extractable JavaScript bundle ([details](#methodology)), earlier public analyses and tools built around `cli.js` are outdated for current builds.
 
 What this repository adds:
 - before/after measurements of current Claude Code on Windows, at the network level;
 - a check that does not depend on the proxy;
-- the scripts to repeat both, with a verdict that says when a run proves nothing.
+- a list of what Claude Desktop sends, with what stops each item and what does not;
+- the scripts to repeat all of this, and [a register](EVIDENCE.md) of what is proven and what is not.
 
 ## References
 
@@ -712,7 +809,7 @@ What this repository adds:
 - Claude Code: [Environment variables](https://code.claude.com/docs/en/env-vars), including [features that need feature-flag fetching](https://code.claude.com/docs/en/env-vars#features-that-need-feature-flag-fetching)
 - Claude Code: [Settings reference](https://code.claude.com/docs/en/settings-reference)
 - Claude Code: [Settings](https://code.claude.com/docs/en/settings)
-- Claude Desktop: [Telemetry and egress](https://claude.com/docs/third-party/claude-desktop/telemetry) (third-party deployments)
+- Claude Desktop: [Telemetry and egress](https://claude.com/docs/third-party/claude-desktop/telemetry), [Firewall](https://claude.com/docs/third-party/claude-desktop/firewall) and [Changelog](https://claude.com/docs/third-party/claude-desktop/changelog) (third-party deployments)
 - Privacy Center: [Model improvement settings](https://privacy.claude.com/en/articles/12109829-what-are-the-model-improvement-privacy-settings)
 - Help Center: [Removing a fraud prevention test from Claude](https://support.claude.com/en/articles/19289096)
 - Trust Center: [Subprocessors](https://trust.anthropic.com/subprocessors)

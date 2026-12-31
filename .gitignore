@@ -1,2 +1,4 @@
 # Raw run logs contain account and session identifiers and local paths; never commit them.
 verify/logs/
+# Recordings made by Claude Desktop contain account and organization ids.
+claude-netlog-*.json

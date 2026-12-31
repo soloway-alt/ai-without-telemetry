@@ -1,0 +1,63 @@
+# Evidence
+
+The important statements of the [README](README.md), each with its proof and a way to check it yourself. What we could not prove is at the end.
+
+Everything was tested on one Windows 11 computer with a personal claude.ai account, from 2026-12-15 to 2026-12-31. The [results pages](README.md#results) have the numbers, the commands and the versions. The raw logs are not published, because they contain account IDs.
+
+[Claude Code](#claude-code) · [The apps](#the-apps) · [Removed checks](#removed-checks) · [Not proven](#not-proven)
+
+## How strong each mark is
+
+| Mark | It rests on | It cannot show |
+|---|---|---|
+| *live run* | requests that a proxy has read, next to control runs that do show telemetry | how other versions and systems behave |
+| *observed* | what the installed app, the browser or Windows recorded, such as connections and log entries | the content of encrypted requests |
+| *docs* | a page by Anthropic | that the program does what the page says |
+| *code* | the program's own files | that this code runs for you: flags on Anthropic's side can decide that |
+
+## Claude Code
+
+| Statement | Proof | Check it yourself |
+|---|---|---|
+| With default settings, one short prompt sends 159–199 analytics events to Anthropic and 32–63 log events to Datadog. | *live run:* 7 runs with 4 versions ([December 15](results/2026-12-15-windows.md#telemetry-per-run), [December 31](results/2026-12-31-windows.md#telemetry-per-run)) | [Network-level check](README.md#network-level-check), run `default` |
+| With the safe configuration, it sends none of them. | *live run:* 20 of 20 runs, with the settings applied in three different ways | [Network-level check](README.md#network-level-check), run `safe` |
+| `DISABLE_TELEMETRY=1` alone is enough. | *live run:* 3 of 3 runs | [the commands](results/2026-12-31-windows.md#how-each-run-was-made), run `telemetry-only` |
+| `DISABLE_TELEMETRY=0` still turns telemetry off, and `DO_NOT_TRACK=0` leaves it on. | *docs; live run:* one run each ([December 16](results/2026-12-16-windows.md#telemetry-and-verdict-per-run)) | [the commands](results/2026-12-16-windows.md#how-each-run-was-made), runs `dt-zero` and `dnt-zero` |
+| Nothing goes around the proxy. | *live run:* in each 75-second run, we read the Windows connection table about 320 times | [Network-level check](README.md#network-level-check), option `--watch` |
+| Without the proxy, only the default settings lead to a connection to Datadog. | *live run:* one run each ([December 15](results/2026-12-15-windows.md#connections-seen-by-windows---watch)) | [Proxy-independent check](README.md#proxy-independent-check-windows) |
+| The switches reach a session opened from Claude Desktop's Code tab. | *observed:* they were set in the environment of such a session | in such a session, ask Claude to run `Get-ChildItem Env:DISABLE_*` |
+| Your prompts still go to the model, with IDs of your account, device and session. | prompts: *live run*; IDs: *code* | `node verify/analyze.mjs safe --list` after the run `safe` |
+
+## The apps
+
+| Statement | Proof | Check it yourself |
+|---|---|---|
+| `s-cdn.anthropic.com` is a server of Sift. | *observed:* its DNS alias, its certificate, and a script identical to the one on Sift's own address ([details](results/2026-12-31-windows.md#sift)) | `nslookup -type=CNAME s-cdn.anthropic.com 1.1.1.1` |
+| No other Anthropic name in the app leads to a collector. | *observed:* the aliases of all 74 names in the app's code ([details](results/2026-12-31-desktop.md#where-anthropics-own-addresses-lead)) | the same command with another name |
+| Refusing Analytics and Marketing does not stop Sift. | *observed* in Chrome: with both refused, the start page sent a report with 78 fields ([details](results/2026-12-31-windows.md#sift)) | open claude.ai with the browser's developer tools, and filter the Network tab for `s-cdn` |
+| Claude Desktop contacts Sift, too. | *observed:* Sift answered within a minute of the app's start | [Check the apps](README.md#check-the-apps), command `contacts` |
+| A hosts block stops Sift in the app. | *observed:* no new answer after the restart, while `claude.ai` answered ([details](results/2026-12-31-desktop.md#which-collectors-the-app-contacted)) | [Check the apps](README.md#check-the-apps), command `contacts` |
+| Refusing Analytics stops the apps' analytics, page measurements and Mojito. Refusing Analytics or Marketing stops advertising events. | *code* ([details](results/2026-12-31-desktop.md#what-the-apps-code-sends)) | [Check the apps](README.md#check-the-apps): compare two recordings, with and without your refusal |
+| Without a choice of yours, the country decides whether both count as allowed. | *code* ([details](results/2026-12-31-desktop.md#what-the-apps-code-sends)) | look at Settings → Privacy → "Your privacy choices" |
+| Crash reports, with memory dumps, have no off switch for personal accounts. | *docs, code;* that they were on: *observed* in the app's log | Anthropic's [telemetry page](https://claude.com/docs/third-party/claude-desktop/telemetry) describes the switch for third-party mode only |
+| Blocking Sentry does not stop the app's crash reports. | *docs:* since version 18.19841.0 | Anthropic's [firewall page](https://claude.com/docs/third-party/claude-desktop/firewall) |
+
+## Removed checks
+
+| Statement | Proof | Check it yourself |
+|---|---|---|
+| Umber Finch and Glistening Summit are not in the files of Claude Desktop 20.10192.1 and 20.12914.0. | *code:* no match for either name, or for the server flag and the address of Umber Finch. The native files contain none of 7 names from its device survey, while a control name was found ([details](results/2026-12-31-desktop.md#what-the-installed-files-contain)). | [Check the apps](README.md#check-the-apps), command `code` |
+| Umber Finch ran from December 15 to 27, 2026 on fewer than 10% of personal accounts. | *docs* | Anthropic's [article](https://support.claude.com/en/articles/19289096) |
+| On the test computer, Glistening Summit started at least once, and there is no sign of Umber Finch. | *observed* in the app's storage and logs ([details](results/2026-12-31-desktop.md#umber-finch-and-glistening-summit)) | on your computer: [LayoutXML/Umber-Finch-check](https://github.com/LayoutXML/Umber-Finch-check) |
+
+## Not proven
+
+- **That refusing Analytics and Marketing really stops each report.** The code says so. We did not compare the traffic with and without the refusal.
+- **What Claude Desktop sends to Sift.** We saw that Sift answered, not what it received.
+- **That Umber Finch never ran on the test computer.** Finding no trace is not a proof.
+- **Whether Glistening Summit sent a report,** and whether the live website still contains it.
+- **That the hosts block has no side effects.** We did not test signing in, payments or account checks with it.
+- **How the live website behaves tomorrow.** Its code can change without an update of the app.
+- **Other systems and programs:** macOS, Linux, the mobile apps, and interactive sessions of Claude Code.
+
+Can you prove or disprove one of these? [Contributions](README.md#contributing-results) are welcome.
