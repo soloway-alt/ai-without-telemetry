@@ -191,13 +191,13 @@ The [quick check](#quick-check-no-extra-tools) takes two commands and no extra t
   <img src="images/results-light.svg" width="100%" alt="Telemetry events per run with default settings: short prompt, CLI 2.1.347: 200; desktop engine 2.1.345: 262; CLI 2.1.354, mean of 3 runs: 208; desktop engine 2.1.358, mean of 2 runs: 239; a prompt that runs a shell command: 271; a 75-second session: 326. With the safe configuration, every one of these setups sent 0 events.">
 </picture>
 
-What the logging proxy saw, by configuration:
+What the logging proxy saw per run, by configuration:
 
-| Configuration | Runs | Analytics to Anthropic | Datadog | Feature-flag request |
+| Configuration | Runs | Analytics events, to Anthropic | Log events, to Datadog | Feature-flag requests |
 |---|---|---|---|---|
-| Default settings | 9 | 159–249 events | 32–77&nbsp;events | 1 |
-| `DO_NOT_TRACK=0` | 1 | 163 events | 38 events | 1 |
-| `CLAUDE_CODE_DISABLE_FEATURE_FLAGS=1` | 1 | 155 events | **0** *(flag-gated)* | **0** |
+| Default settings | 9 | 159–249 | 32–77 | 1 |
+| `DO_NOT_TRACK=0` | 1 | 163 | 38 | 1 |
+| `CLAUDE_CODE_DISABLE_FEATURE_FLAGS=1` | 1 | 155 | **0** *(flag-gated)* | **0** |
 | **Safe configuration** | 20 | **0** | **0** | **0** |
 | `DISABLE_TELEMETRY=1` alone | 3 | **0** | **0** | **0** |
 | `DISABLE_TELEMETRY=0` | 1 | **0** | **0** | **0** |
