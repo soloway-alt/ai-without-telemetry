@@ -597,12 +597,12 @@ curl.exe -I --resolve "s-cdn.anthropic.com:443:$ip" https://s-cdn.anthropic.com/
 
 ### Stricter ways, and their price
 
-Both locks end where `claude.ai` begins, because they cannot tell a report from a message. These ways go further. We tested the first one only.
+Both locks end where `claude.ai` begins, because they cannot tell a report from a message. These ways go further. We tested the first one, and the rules for the second.
 
 | Way | What it adds | Price |
 |---|---|---|
 | **Claude Code in a terminal instead of the app,** with the [safe configuration](#the-safe-configuration) | No telemetry in any of our runs *(live run)*, and no Sift address in the program *(code)* | No chat window, no Cowork and none of the app's other features |
-| **claude.ai in a browser with a content blocker,** such as uBlock Origin | It sees full addresses, so it can block a report to `claude.ai` and let your messages pass. | You have to add rules of your own, see below. |
+| **claude.ai in a browser with a content blocker,** such as uBlock Origin in Firefox or [uBlock Origin Lite](https://github.com/uBlockOrigin/uBOL-home) in Chrome | It sees full addresses, so it can block a report to `claude.ai` and let your messages pass. | You have to add rules of your own, see below. |
 | **A DNS filter that follows aliases,** such as [Pi-hole](https://docs.pi-hole.net/ftldns/configfile/) | With a rule for `hexagon-cdn.com`, it also stops new Anthropic names for Sift's server, on every device in your network. | A device that is always on. A browser with encrypted DNS goes around it. |
 | **A local filter that opens HTTPS,** such as [fingerless-claude](https://github.com/dawsbot/fingerless-claude) | It can stop single requests to `claude.ai`. | It can read all your chats, and your system or browser has to trust its certificate. We do not recommend it. |
 | **Third-party mode** of Claude Desktop | The only mode with [documented switches](https://claude.com/docs/third-party/claude-desktop/telemetry) for telemetry | It is for companies with their own access to the models, not for a claude.ai subscription. |
@@ -613,7 +613,7 @@ Both locks end where `claude.ai` begins, because they cannot tell a report from 
 
 The ready-made lists cover only a part. On 2026-12-31, EasyPrivacy had a general rule that fits the measurements for Datadog, and AdGuard's list had one for Sift's current script. None of the four lists we searched (EasyList, EasyPrivacy, AdGuard, uBlock Origin) had one for Anthropic's own analytics or for Mojito.
 
-These rules are for the addresses from the tables above. We did not test them:
+These rules are for the addresses from the tables above:
 
 ```text
 ||s-cdn.anthropic.com^
@@ -621,6 +621,13 @@ These rules are for the addresses from the tables above. We did not test them:
 ||claude.ai/api/mojito/
 ||claude.ai/api/v2/rum
 ```
+
+In uBlock Origin Lite, paste them under "Custom filters" into the "Filter-creation sandbox", and save. The full uBlock Origin [no longer works in Chrome](https://developer.chrome.com/docs/extensions/develop/migrate/mv2-deprecation-timeline).
+
+We tested the rules on 2027-01-01 in a test browser, Chromium 136 with uBlock Origin Lite 2026.1228.1533 *(observed)*:
+
+- **Sift:** with its own lists alone, the blocker let a request for the script pass. With the first rule, it stopped the request inside the browser.
+- **The other three:** we asked the browser which addresses they stop, without a request to `claude.ai`. They fit the reports, but not the address for your messages. We did not use claude.ai with them.
 
 </details>
 
