@@ -583,7 +583,7 @@ To see whether they ran on your computer, use [LayoutXML/Umber-Finch-check](http
 
   Anthropic says it is fixing this and that Sift is deleting the data. It asks you to restart Claude Desktop, reload open tabs and update the mobile app. It also [apologized](https://x.com/AnthropicAI/status/2138823724597948788) and announced audits of its vendors and of its own data collection.
 - **What others saw before that notice.** A [report captured in September 2026](https://github.com/DavidBellamy/claude-sift-beacon-evidence) contained the title of a private chat. The site's code of 2026-12-31 skips these reports on chat, Cowork, Code and artifact pages, but not on others, such as the start page and the chat list *(code)*. On the same day, the site began to replace the page title in these reports with "Claude", [another researcher found](https://github.com/osauer/claude-sift-consent-evidence).
-- **Its script does not look for a way around a block** *(observed in a test browser)*. On an empty page without a network, it tried once per page view, with one address, and then gave up. It also sets a cookie, `__ssid`, which [lasts 13 months](https://privacy.claude.com/en/articles/10023541-what-cookies-does-anthropic-use). A block does not delete that cookie.
+- **Its script does not look for a way around a block** *(observed in a test browser)*. On an empty page without a network, it tried once per page view, with one address, and then gave up. It also sets a cookie, `__ssid`, which [lasts 13 months](https://privacy.claude.com/en/articles/10023541-what-cookies-does-anthropic-use). A block does not delete that cookie, and it belongs to `.claude.ai`, so the browser keeps sending it to Anthropic. On the test computer, Chrome recorded a use of it hours after the block *(observed)*. Whether Anthropic passes it on to Sift, your computer cannot show. [How to delete it](#optional-block-the-hosts).
 - **Claude Code does not use it.** The binaries contain no Sift address, and Cowork has `s-cdn.anthropic.com` on its own list of blocked hosts *(code)*.
 
 ### Optional: block the hosts
@@ -604,6 +604,8 @@ ipconfig /flushdns
 Then quit Claude Desktop (tray icon → Quit) and your browser and start them again. A page that is already open keeps the script it has loaded.
 
 To check the result, run `curl.exe -I https://s-cdn.anthropic.com/js/s-122.js`. It should answer `Could not resolve host`. Do not check with `nslookup`: it ignores the hosts file, so it shows Sift's address even when the block works. On our test machine the names also stopped resolving in Chrome and in Claude Desktop's built-in browser. After a restart with the block on, Claude Desktop opened normally and stayed signed in, and [its records show no new answer from Sift](results/2026-12-31-desktop.md#which-collectors-the-app-contacted). You can repeat that with [`node verify/desktop.mjs contacts`](#check-the-apps). We did not re-test a claude.ai page in a browser.
+
+Then delete the cookie that Sift has left behind. In Chrome, open claude.ai, press F12, and go to Application → Cookies → `https://claude.ai`. Right-click `__ssid` and choose Delete. Leave the other cookies alone, because some of them keep you signed in. For Claude Desktop, we have not checked whether the cookie is there.
 
 The block does not stop:
 - Datadog measurements that go through `claude.ai`: turn off Analytics [in the apps](#3-in-the-apps);
