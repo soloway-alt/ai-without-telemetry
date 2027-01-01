@@ -186,7 +186,9 @@ Then quit Claude Desktop completely (tray icon → Quit), start it again, and op
 
 - **Claude Desktop and claude.ai:** Settings → Privacy → "Your privacy choices". Turn off Analytics and Marketing, for every account you are signed in with. Do this even if you never touched them: as long as you have not chosen, the site counts both as allowed in many countries, for example the United States *(code)*. This stops the apps' own analytics, page measurements and advertising events *(code)*. It does not cover Claude Code, and it does not stop [Sift](#what-we-know-about-sift).
 - **Model training:** a separate account setting at [claude.ai/settings/data-privacy-controls](https://claude.ai/settings/data-privacy-controls). None of the variables above changes it.
-- **Remote Control,** if you do not continue sessions on your phone or in the browser: Settings → Code (or Claude Code). Set "Use Remote Control from your phone and other devices" to Off, or turn off "Connect new sessions to Remote Control", whichever your version shows ([docs](https://code.claude.com/docs/en/desktop#choose-what-remote-control-does)). Why: [What DISABLE_TELEMETRY does not cover](#what-disable_telemetry-does-not-cover).
+- **Remote Control,** if you do not continue sessions on your phone or in the browser: Settings → Code (or Claude Code). Set "Use Remote Control from your phone and other devices" to Off, or turn off "Connect new sessions to Remote Control", whichever your version shows ([docs](https://code.claude.com/docs/en/desktop#choose-what-remote-control-does)). If it already shows Off and you have never touched it, nothing is saved: then also set `"remoteControlAtStartup": false` in `~/.claude/settings.json` *(docs)*. Why: [What DISABLE_TELEMETRY does not cover](#what-disable_telemetry-does-not-cover).
+- **Location metadata:** Settings → Privacy on claude.ai. The switch lets Claude use your time zone "to improve product experiences". It counts as on until you turn it off *(code)*.
+- **Access to this computer and this browser:** two switches that work [before you have answered](#what-you-can-stop). Turn them off if you do not use Claude from other devices.
 
 ### 4. Check the result
 
@@ -342,7 +344,7 @@ Before you use that switch: the documentation says caching on a direct connectio
 | `WebFetch` safety check | stays | stays | `skipWebFetchPreflight: true`, not recommended |
 | Attribution block in model requests | stays | stays | `CLAUDE_CODE_ATTRIBUTION_HEADER=0` |
 | `metadata` in model requests | stays | stays | none |
-| Transcripts of sessions connected to Remote Control | stays | ✅ stops | `disableRemoteControl: true` |
+| Transcripts of sessions connected to Remote Control | stays | ✅ no new connections *(docs)* | `disableRemoteControl: true` |
 | View-only copies of sessions on claude.ai | not tested | not tested | `autoUploadSessions: false` |
 | OpenTelemetry, if somebody turned it on | stays | stays | remove `CLAUDE_CODE_ENABLE_TELEMETRY` |
 
@@ -361,14 +363,22 @@ Before you use that switch: the documentation says caching on a direct connectio
 - **Attribution block and `metadata`** (`POST api.anthropic.com/v1/messages`). See [What the model requests carry](#what-the-model-requests-carry). That neither `DISABLE_TELEMETRY` nor `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` omits the attribution block was seen in live runs (`safe-attr0`, `nonessential`).
 - **OpenTelemetry.** It is off by default. The [documentation](https://code.claude.com/docs/en/env-vars) describes `CLAUDE_CODE_ENABLE_TELEMETRY=1` as turning on OpenTelemetry collection, but not how it interacts with `DISABLE_TELEMETRY`. In our run with both set, Claude Code still created an OTLP log exporter and a metrics reader and tried to export both to the configured collector *(live run `safe-otel-bypass`)*. This setup checks neither `DISABLE_TELEMETRY` nor `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` *(code)*.
 - **Remote Control.** While a session is connected, its transcript is stored on Anthropic's servers: your messages, Claude's answers and the tool activity ([docs](https://code.claude.com/docs/en/remote-control#connection-and-security)).
-  - With `DISABLE_TELEMETRY` alone, Remote Control stays available *(docs)*. `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` makes it unavailable *(docs)*.
-  - To stop only the automatic connection, use the setting in [the app](#3-in-the-apps), or in the terminal `/config` → "Enable Remote Control for all sessions". Sessions that you start from your phone still connect.
-  - To turn it off completely, set the documented [`disableRemoteControl: true`](https://code.claude.com/docs/en/settings-reference#disableremotecontrol). Claude Code then refuses to start it *(docs; [observed](results/2027-01-01-windows.md#remote-control))*, and you can no longer start or continue sessions on this computer from another device. Sessions already started from your phone stay connected until they end.
-  - To delete what is already stored, search Settings on claude.ai for "Delete sessions stored by Anthropic" ([docs](https://code.claude.com/docs/en/data-usage)).
+  - With `DISABLE_TELEMETRY` alone, Remote Control stays available, unless your organization requires trusted devices. It then no longer connects by itself through Claude Code's own default. `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` makes it unavailable *(all docs)*.
+  - If the app offers your folders to other devices, it also sends the computer's name, and the path, branch and repository address of each offered folder *(code)*.
+  - To stop only the automatic connection, use the setting in [the app](#3-in-the-apps), or in the terminal `/config` → "Enable Remote Control for all sessions". With Off in the app, other devices cannot start new sessions on this computer either. With only the switch in `/config`, they still can *(docs)*.
+  - To turn it off completely, set the documented [`disableRemoteControl: true`](https://code.claude.com/docs/en/settings-reference#disableremotecontrol). Claude Code then refuses to start it *(docs; [observed](results/2027-01-01-windows.md#remote-control))*, and you can no longer start or continue sessions on this computer from another device. SSH sessions follow the settings of the other machine *(docs)*.
+  - **Finish remote work before you set it.** The app reads this setting again every 15 minutes *(code)*. In our case, 14 minutes after the change it stopped a session that was started from claude.ai in the middle of its work, and archived all 26 such sessions of the offered folder on Anthropic's side ([observed](results/2027-01-01-windows.md#remote-control)). The local copies of the sessions stayed. A session that you started on this computer and connected yourself can stay connected until you turn Remote Control off for it *(docs)*.
+  - To delete what is already stored, search Settings on claude.ai for "Delete sessions stored by Anthropic". If some sessions remain in the list after that, delete them one by one ([docs](https://code.claude.com/docs/en/data-usage)).
 - **View-only copies.** `/config` has a switch "Auto-upload sessions to claude.ai (view-only)", saved as `autoUploadSessions` *(code)*. The settings reference does not list it, and we do not know its default. Look at it once, and turn it off if it is on.
 - **Four addresses that another analysis names** ([source](https://codeberg.org/1395800/claude-client-forensics-v2)): `/api/claude_code/policy_limits`, `/api/claude_code/organizations/metrics_enabled`, `/api/claude_code/settings` and `/v1/messages/evaluate_safeguards`. They are in the program *(code)*, but none of our 8 runs on 2027-01-01 used them.
   - According to that analysis, which read the code for macOS, the first three do not ask for `DISABLE_TELEMETRY`.
   - The fourth is a safety check that can carry the Git status and the open tabs of Claude in Chrome. According to the same analysis, `DISABLE_TELEMETRY=1` stops it. If so, the safe configuration also turns off that check. We could not confirm this.
+  - The [documented switch](https://code.claude.com/docs/en/env-vars) for the server's review of actions in auto mode is `CLAUDE_CODE_AUTO_MODE_SERVER=0`. We leave it alone: the review is a safety check, and newer versions ignore the switch from 2027-02-16 *(docs)*.
+- **More switches for features that talk to claude.ai** *(docs: [settings](https://code.claude.com/docs/en/settings-reference), [variables](https://code.claude.com/docs/en/env-vars))*. None of them is about telemetry. Each turns off a feature:
+  - `syncClaudeAiSkills: false` and `syncClaudeAiPlugins: false`: no download of your account's skills and plugins in terminal sessions.
+  - `enableArtifact: false`: no publishing of results as private pages on claude.ai.
+  - `CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL=1`: no automatic registration of the official plugin marketplace.
+  - `/voice` sends your recorded speech to Anthropic. It runs only if you start it.
 
 </details>
 
@@ -472,6 +482,10 @@ flowchart LR
 - **Usage analytics contain the number of projects on your computer** *(code)*, as a rough step: 0, 1, 2 to 4, or 5 and more. Names and folders are not part of this report. [Where the number comes from](#what-the-app-reads-on-your-computer).
 - **The extension** reads the Analytics choice of your account, but a flag on Anthropic's side decides whether that choice counts *(code)*. So we do not list it as a way to stop the extension.
 - **In Google Docs, Sheets and Slides,** the extension can show a Claude button. Its settings have a switch for it *(code)*.
+- **Two permissions count as given until you answer** *(code)*. Anthropic can start the question with a flag. The answer then counts as yes for 14 more days.
+  - In Claude Desktop: "Allow Claude access to this computer". It is about Claude on your other devices and in the cloud. Each folder needs its own permission as well.
+  - In the extension, under Permissions: "Allow Claude access to this browser from other apps".
+- **Account settings on claude.ai** that decide what Claude keeps or uses: "Generate memory from chat history", "Search and reference chats" and "Location metadata" *(code)*. Incognito chats stay out of history and memory.
 
 ### What you cannot stop, or should not
 
@@ -484,9 +498,10 @@ This is for personal accounts. A block does not help with these reports: they go
 | **Update check** with an ID of the installation | A policy can stop it, but security updates stop with it: [not recommended](#deliberately-not-used). | `api.anthropic.com/api/desktop/…/update` |
 | **Feature check** at every start and about once an hour, with an ID of the installation | The app asks which features are on for you. We found no switch for it *(code)*. | `claude.ai/api/desktop/features` |
 | **Request headers** with an ID of the installation, app and system version, device class and memory | Nothing turns them off *(code)*. | requests to `claude.ai` |
-| **Linked computer:** its name and platform | Part of the feature that lets Claude use this computer from your other devices. The app's setting "Allow Claude access to this computer" decides whether Claude may *(code)*. | `claude.ai/api/…/cowork/remote_devices` |
-| **Trusted computer:** "Claude Desktop on" and the computer's name | Registered for sessions with Remote Control *(code)*. Without Remote Control, we found no reason for the app to do it. | `/api/auth/trusted_devices` |
-| **Files you attach to a cloud session** | The upload can start when you attach the file, before you send the message *(code)*. So attach only what you want to send. | Anthropic's file storage |
+| **Linked computer:** its name and platform | Part of the feature that lets Claude use this computer from your other devices. The app's setting "Allow Claude access to this computer" decides whether Claude may, and [counts as on until you answer](#what-you-can-stop) *(code)*. | `claude.ai/api/…/cowork/remote_devices` |
+| **Trusted computer:** "Claude Desktop on" and the computer's name | The app registers the computer when Anthropic's server asks for a trusted device, for example for Remote Control *(code)*. That requirement is off by default *(docs)*. | `/api/auth/trusted_devices` |
+| **Files you attach to a cloud session** | If Anthropic has turned this on for the session, the upload starts when you attach the file, before you send the message *(code)*. So attach only what you want to send. | Anthropic's file storage |
+| **Standing connection** of Claude in Chrome | While you are signed in with a personal account, the extension keeps a connection open, with a sign of life every 20 seconds. It carries the account ID, a random device ID, the system and the version *(code)*. Other apps reach the browser through it. We found no switch. It ends when you sign out of the extension or turn the extension off. | `bridge.claudeusercontent.com` |
 | **Address check** in the app's built-in browser: site and path of a page | A safety check before Claude opens or reads a page. Leave it on. | `claude.ai/api/web/url_hash_check/…` |
 
 Anthropic documents switches for crash reports and analytics [in third-party mode only](https://claude.com/docs/third-party/claude-desktop/telemetry), and the app ignores them for personal accounts *(docs, code)*. What each report contains is in the [results](results/2026-12-31-desktop.md#what-the-apps-code-sends).
@@ -499,13 +514,13 @@ Reading is not sending. These are the parts of the app that look at files of oth
 
 | What | When | What happens with it |
 |---|---|---|
-| **Your projects:** folders recently opened in VS Code, Cursor and Zed, and the contents of usual folders such as `code`, `projects` or `source/repos` | while the list of Code sessions is open, about every 30 seconds | The app offers the folders to you, and looks there for the local copy of a repository. In the analytics, we found only [the rough number](#what-you-can-stop). |
-| **Settings of other editors:** theme, fonts, tab size, terminal and keyboard shortcuts | A flag on Anthropic's side turns this on. It was on for the test account. | The app hands them to the claude.ai page in its window. We do not know whether the page sends them on. |
-| **Profiles of other browsers:** Chrome, Edge, Brave, Chromium, Firefox | only while the window for importing cookies is open | The app lists them, so that you can choose. |
+| **Your projects:** folders recently opened in VS Code, Cursor and Zed, and the contents of usual folders such as `code`, `projects` or `source/repos` | while the list of Code sessions is open, at most about every 30 minutes | The app offers the folders to you, and looks there for the local copy of a repository. In the analytics, we found only [the rough number](#what-you-can-stop). |
+| **Settings of other editors:** theme, fonts, tab size, terminal, keyboard shortcuts, and recent SSH and WSL targets | A flag on Anthropic's side turns this on. It was on for the test account. | The app hands them to the claude.ai page in its window. We do not know whether the page sends them on. |
+| **Profiles of other browsers:** on Windows, only Firefox | when the built-in browser is shown | The app finds out whether it can offer you to import cookies. The list itself goes to the page only in the window for the import. |
 
 **We found no switch for the first two.** Refusing Analytics stops the report with the number of projects *(code)*. Without Code sessions, the app would not read the editor settings either, but a policy that turns them off takes the whole Code tab with it.
 
-**Which editors.** Without being asked, the page can get the settings of VS Code, VS Code Insiders, VSCodium and Zed. For Cursor, Windsurf and Antigravity, it has to use another call, meant for a request by you. Only keys from a fixed list are passed on with their values. Of the others, the page learns a few known names and how many there are.
+**Which editors.** The app has quiet calls for VS Code, VS Code Insiders, VSCodium and Zed. Its ordinary calls also cover Cursor, Windsurf and Antigravity. It does not check whether you asked for either, so the page could read all seven. Only keys from a fixed list are passed on with their values. Of the others, the page learns a few known names and how many there are.
 
 <details>
 <summary>Other companies, contacted only when you use a feature</summary>
@@ -531,14 +546,14 @@ All of this is from the site's code. A block would break the feature, so leave t
 </details>
 
 <details>
-<summary>Claims by others that we checked and could not confirm</summary>
+<summary>Claims by others that turned out smaller than they sound</summary>
 
 All of them are from [one analysis](https://codeberg.org/1395800/claude-client-forensics-v2). We compared it with the files of Claude Desktop 20.10192.1 and of the extension 1.0.127 on Windows *(code)*:
 
-- **Recording keystrokes for 30 seconds.** We found a buffer that keeps keys typed while the page is still loading, and hands them to the page, so that they are not lost. We found no report with them.
-- **Silently reading seven editors.** Four at most, see [What the app reads on your computer](#what-the-app-reads-on-your-computer).
-- **A collector with 737 "content-free keys".** It is a list of names of notices inside the app.
-- **Sending the address of every Google Meet call.** The extension does send it, but the regular request needs your consent in the extension's card first.
+- **Recording keystrokes for 30 seconds.** We found a buffer that keeps keys typed while the page is still loading, and hands them to the page, so that they are not lost. It ends after 30 seconds at the latest. We found no report with them.
+- **Silently reading seven editors.** The quiet calls cover four, the ordinary ones all seven: [What the app reads on your computer](#what-the-app-reads-on-your-computer). In the copy of the page inside the app, we found no call that reads them. The live page can differ.
+- **A collector with 737 "content-free keys".** It is a list of names of notices. The page uses it to decide which notices it may still count for organizations with stricter data rules.
+- **Sending the address of Google Meet calls.** The extension does this only after you have agreed on claude.ai. Before that, the code of the call goes there only if you click the extension's button. Once you have agreed, it sends the address of each call you open.
 
 We did not check its claims about macOS, Linux and encryption.
 
@@ -934,7 +949,7 @@ Never attach the raw files from `verify/logs` or a recording made by the app.
 - [Symbolic Software: Umber Finch](https://symbolic.software/blog/2026-12-29-umber-finch/): an analysis of the ended fraud-prevention test in Claude Desktop.
 - [LiteLoaderCC/claude-risk-control-report](https://github.com/LiteLoaderCC/claude-risk-control-report): Umber Finch, Glistening Summit and Sift in detail.
 - [LayoutXML/Umber-Finch-check](https://github.com/LayoutXML/Umber-Finch-check): a read-only script that looks for traces of these three on your computer.
-- [1395800/claude-client-forensics-v2](https://codeberg.org/1395800/claude-client-forensics-v2): a broad analysis of the apps on macOS, Linux and Windows. It pointed us to several items on this page, but not all of its claims hold ([details](results/2027-01-01-windows.md#claims-that-did-not-hold)).
+- [1395800/claude-client-forensics-v2](https://codeberg.org/1395800/claude-client-forensics-v2): a broad analysis of the apps on macOS, Linux and Windows. It pointed us to several items on this page, but some of its claims are larger than what we found ([details](results/2027-01-01-windows.md#claims-that-turned-out-smaller)).
 - [br0kencipher/claude-mojito-windows](https://github.com/br0kencipher/claude-mojito-windows): the measurement of typing delays in Claude Desktop.
 - [dawsbot/fingerless-claude](https://github.com/dawsbot/fingerless-claude): a local filter that opens the HTTPS traffic to claude.ai and stops device checks and Sift. On Windows, it works for a separate Firefox profile only. We did not test it.
 - [Motzumoto/claude-guard](https://github.com/Motzumoto/claude-guard): blocks Sift in the hosts file and checks the block every day, with full system rights. We did not test it.
