@@ -3,7 +3,7 @@
 What the ChatGPT desktop app and Codex CLI report about you, and how to turn it off with documented settings. Checked on 2027-01-01 on one computer with Windows 11. The app from the Microsoft Store contains Codex as its engine, and both read the same `config.toml`.
 
 **In short.**
-- **Two lines stop the usage reports.** With `[analytics] enabled = false`, Codex no longer contacted `ab.chatgpt.com` *(live run)*, and the app stopped sending its logs and crash reports *(observed)*.
+- **A few lines in one file stop the usage reports.** With `[analytics] enabled = false`, Codex no longer contacted `ab.chatgpt.com` *(live run)*, and the app stopped sending its logs and crash reports *(observed)*. The traces of the app have a switch of their own *(code)*.
 - **Remote control was on,** and the app connected to it at every start *(observed)*. A phone that is paired this way works with your projects, files and sign-ins *(docs)*. One line in a policy file forbids it.
 - **Codex contacts GitHub before you sign in,** to fetch its list of plugins *(live run)*. Only turning plugins off stops that.
 - **Your prompts still go to OpenAI.** No setting here changes that.
@@ -22,9 +22,19 @@ enabled = false
 
 [feedback]
 enabled = false
+
+[otel]
+trace_exporter = "none"
+metrics_exporter = "none"
 ```
 
-Then restart ChatGPT and Codex. The first setting stops usage data and the built-in metrics, the second one the uploads of `/feedback` ([docs](https://learn.chatgpt.com/docs/config-file/config-advanced#metrics)).
+Then restart ChatGPT and Codex.
+
+- **`[analytics]`** stops usage data and the built-in metrics, and **`[feedback]`** the uploads of `/feedback` ([docs](https://learn.chatgpt.com/docs/config-file/config-advanced#metrics)).
+- **`trace_exporter`** stops traces, records of how long parts of the app take. The app's window sends them to `chatgpt.com`, also with analytics off, unless this line is there *(code)*. A flag on OpenAI's side decides how many. We did not see whether it was on for our account.
+- **`metrics_exporter`** follows `[analytics]` by itself ([docs](https://learn.chatgpt.com/docs/config-file/config-reference)). The line only makes sure.
+
+To check the file, run `codex features list`. With a mistake in it, such as a wrong word instead of `"none"`, Codex names the line or the setting and does not start.
 
 ### 2. Remote control
 
@@ -47,13 +57,17 @@ To check it, run `codex app-server --print-startup-config`. The output contains 
 
 Signing out also turns remote control off, but the paired devices stay on the list *(docs)*. Remove them in Settings → Connections.
 
-### 3. In your account
+### 3. The extension for Cursor and VS Code
+
+The ChatGPT extension (version 26.51218.102019) has error reports of its own, to `o33249.ingest.us.sentry.io`. It starts them without asking, and does not read the editor's telemetry setting *(code)*. We found no switch. A block of this address stops them: [Block the addresses](README.md#optional-block-the-addresses).
+
+### 4. In your account
 
 Model training is a setting of your account, and nothing above changes it. Look for "Improve the model for everyone" in ChatGPT's settings.
 
 ### Undo
 
-Remove the lines from `config.toml`, delete `requirements.toml` (or only the line, if the file was there before), and restart ChatGPT.
+Remove the lines from `config.toml`, delete `requirements.toml` (or only the line, if the file was there before), and restart ChatGPT. If you blocked the address, [undo that](README.md#undo), too.
 
 ## What we saw
 
@@ -121,6 +135,7 @@ All of this is *code*.
 
 - macOS, Linux, the phone apps, the Chrome extension and the claims about cryptography.
 - What remote control sends.
+- Whether the app really sends traces for a personal account.
 - Whether the policy file ends an open connection without a restart.
 - Other versions, and work accounts, where an organization sets the rules.
 
