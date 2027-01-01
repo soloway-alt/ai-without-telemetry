@@ -501,6 +501,7 @@ All of this is from the site's code. A block would break the feature, so leave t
 There is nothing to turn off here. Update the app if yours is older.
 
 - **Umber Finch,** a fraud-prevention test in Claude Desktop. [Anthropic says](https://support.claude.com/en/articles/19289096) that it ran from December 15 to 27, 2026 on fewer than 10% of personal accounts, and collected device identifiers and details about hardware, system and network settings. According to the same article, the code is removed in 20.3155.2 (stable channel), 20.9373.0 (latest) and 19.39161.8 (staggered). We found nothing of it in 20.10192.1 and 20.12914.0 *(code)*.
+- **The mobile apps** had code for a similar check. Anthropic says in the same article that it is turned off and that the data is being deleted *(docs)*. We did not check the mobile apps.
 - **Glistening Summit,** a check of browser and device details in the website's code, [described by other researchers](https://github.com/LiteLoaderCC/claude-risk-control-report). It is not in the files of these two versions either *(code)*. We did not search the live website for it.
 
 To see whether they ran on your computer, use [LayoutXML/Umber-Finch-check](https://github.com/LayoutXML/Umber-Finch-check), a read-only script for Windows, macOS and Linux. Our own check is [`node verify/desktop.mjs code`](#check-the-apps).
@@ -508,9 +509,16 @@ To see whether they ran on your computer, use [LayoutXML/Umber-Finch-check](http
 ### What we know about Sift
 
 - **It is Sift's server under an Anthropic name.** `s-cdn.anthropic.com` is a DNS alias of `b-0.hexagon-cdn.com`, its certificate is issued to Sift Science, Inc., and the script is byte-identical to the one on `cdn.sift.com`. This is public data, and you can [repeat the check](results/2026-12-31-windows.md#sift). Of 74 Anthropic names in the app's code, it is [the only one that leads to a collector](results/2026-12-31-desktop.md#where-anthropics-own-addresses-lead). Anthropic [lists Sift](https://trust.anthropic.com/subprocessors) as a subprocessor for fraud and abuse detection.
-- **Refusing Analytics and Marketing does not stop it** *(observed in Chrome)*. With both refused, opening the claude.ai start page loaded the script and sent a report with 78 fields. Among them were the page title and the account, session and device IDs.
+- **Refusing Analytics and Marketing does not stop it** *(observed in Chrome on 2026-12-31)*. With both refused, opening the claude.ai start page loaded the script and sent a report with 78 fields. Among them were the page title and the account, session and device IDs.
 - **Claude Desktop contacts it too** *(observed)*. The app's own network records show an answer from Sift within a minute of the app's start. We did not capture what was sent. [LiteLoaderCC](https://github.com/LiteLoaderCC/claude-risk-control-report) did, in the same version on macOS.
-- **Chat titles.** A [report captured in September 2026](https://github.com/DavidBellamy/claude-sift-beacon-evidence) by another researcher contained the title of a private chat. The site's code of 2026-12-31 skips these reports on chat, Cowork, Code and artifact pages, but not on others, such as the start page and the chat list *(code)*. On the same day, the site began to replace the page title in these reports with "Claude", [another researcher found](https://github.com/osauer/claude-sift-consent-evidence).
+- **Chat titles went to it, Anthropic says.** In [a notice of its own](https://support.claude.com/en/articles/19350237-chat-titles-and-location-data-erroneously-shared-with-our-fraud-prevention-provider), Anthropic writes that it sent chat, project and artifact titles to Sift without meaning to *(docs)*:
+  - from Claude on the web and in Claude Desktop, on all plans, from June 2024 to December 2026;
+  - a title can quote your prompt word for word, and a page address could hold the prompt of a prefilled link;
+  - in limited cases, Sift may also have collected the location of a phone that had allowed the mobile app to see it;
+  - full conversations were not shared, and neither were titles from Claude Code in the terminal or from the API.
+
+  Anthropic says it is fixing this and that Sift is deleting the data. It asks you to restart Claude Desktop, reload open tabs and update the mobile app. It also [apologized](https://x.com/AnthropicAI/status/2138823724597948788) and announced audits of its vendors and of its own data collection.
+- **What others saw before that notice.** A [report captured in September 2026](https://github.com/DavidBellamy/claude-sift-beacon-evidence) contained the title of a private chat. The site's code of 2026-12-31 skips these reports on chat, Cowork, Code and artifact pages, but not on others, such as the start page and the chat list *(code)*. On the same day, the site began to replace the page title in these reports with "Claude", [another researcher found](https://github.com/osauer/claude-sift-consent-evidence).
 - **Its script does not look for a way around a block** *(observed in a test browser)*. On an empty page without a network, it tried once per page view, with one address, and then gave up. It also sets a cookie, `__ssid`, which [lasts 13 months](https://privacy.claude.com/en/articles/10023541-what-cookies-does-anthropic-use). A block does not delete that cookie.
 - **Claude Code does not use it.** The binaries contain no Sift address, and Cowork has `s-cdn.anthropic.com` on its own list of blocked hosts *(code)*.
 
@@ -902,6 +910,7 @@ What this repository adds:
 - Privacy Center: [Model improvement settings](https://privacy.claude.com/en/articles/12109829-what-are-the-model-improvement-privacy-settings)
 - Privacy Center: [Cookies that Anthropic uses](https://privacy.claude.com/en/articles/10023541-what-cookies-does-anthropic-use)
 - Help Center: [Removing a fraud prevention test from Claude](https://support.claude.com/en/articles/19289096)
+- Help Center: [Chat titles and location data erroneously shared with our fraud prevention provider](https://support.claude.com/en/articles/19350237-chat-titles-and-location-data-erroneously-shared-with-our-fraud-prevention-provider)
 - Trust Center: [Subprocessors](https://trust.anthropic.com/subprocessors)
 
 ## License

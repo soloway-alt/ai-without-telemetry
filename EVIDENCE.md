@@ -35,6 +35,7 @@ Everything was tested on one Windows 11 computer with a personal claude.ai accou
 | `s-cdn.anthropic.com` is a server of Sift. | *observed:* its DNS alias, its certificate, and a script identical to the one on Sift's own address ([details](results/2026-12-31-windows.md#sift)) | `nslookup -type=CNAME s-cdn.anthropic.com 1.1.1.1` |
 | No other Anthropic name in the app leads to a collector. | *observed:* the aliases of all 74 names in the app's code ([details](results/2026-12-31-desktop.md#where-anthropics-own-addresses-lead)) | the same command with another name |
 | Refusing Analytics and Marketing does not stop Sift. | *observed* in Chrome: with both refused, the start page sent a report with 78 fields ([details](results/2026-12-31-windows.md#sift)) | open claude.ai with the browser's developer tools, and filter the Network tab for `s-cdn` |
+| Chat, project and artifact titles went to Sift, from June 2024 to December 2026 on the web and in Claude Desktop. | *docs* | Anthropic's [notice](https://support.claude.com/en/articles/19350237-chat-titles-and-location-data-erroneously-shared-with-our-fraud-prevention-provider) |
 | Claude Desktop contacts Sift, too. | *observed:* Sift answered within a minute of the app's start | [Check the apps](README.md#check-the-apps), command `contacts` |
 | A hosts block stops Sift in the app. | *observed:* no new answer after the restart, while `claude.ai` answered ([details](results/2026-12-31-desktop.md#which-collectors-the-app-contacted)) | [Check the apps](README.md#check-the-apps), command `contacts` |
 | Encrypted DNS in the browser does not get around the hosts block. | *observed* in a test browser, with automatic and with forced encrypted DNS ([details](results/2026-12-31-desktop.md#ways-around-the-hosts-block)) | turn on secure DNS in your browser, and open `https://s-cdn.anthropic.com/robots.txt` |
@@ -71,7 +72,8 @@ Other researchers came to the same results, on other systems and with other meth
 ## Not proven
 
 - **That refusing Analytics and Marketing really stops each report.** The code says so. Nobody we know of has compared the traffic with and without the refusal.
-- **What Claude Desktop on Windows sends to Sift.** We saw that Sift answered, not what it received.
+- **What Claude Desktop on Windows sends to Sift.** We saw that Sift answered, not what it received. Anthropic has since said that it received titles, among other data.
+- **That Anthropic's fix for the titles works.** We did not capture a report after its notice.
 - **What Anthropic's servers pass on to Sift.** No check on your own computer can show it, and no block on it can stop it.
 - **That Umber Finch never ran on the test computer.** Finding no trace is not a proof.
 - **Whether Glistening Summit sent a report,** and whether the live website still contains it.
