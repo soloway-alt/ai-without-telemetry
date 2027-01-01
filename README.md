@@ -21,6 +21,7 @@ Last checked on 2027-01-01 with Claude Code 2.1.354 (npm) and 2.1.358 (inside Cl
 | stop what the apps send | [What the apps send, and what stops it](#what-the-apps-send-and-what-stops-it) |
 | know what gets around a block, and what is stricter | [What gets around a hosts block](#what-gets-around-a-hosts-block) |
 | go back to the defaults | [Revert](#revert) |
+| do the same for ChatGPT and Codex | [ChatGPT and Codex on Windows](CHATGPT.md) |
 
 > [!NOTE]
 > Independent community research. Not affiliated with, endorsed by or sponsored by Anthropic.
@@ -950,6 +951,7 @@ Never attach the raw files from `verify/logs` or a recording made by the app.
 - [LiteLoaderCC/claude-risk-control-report](https://github.com/LiteLoaderCC/claude-risk-control-report): Umber Finch, Glistening Summit and Sift in detail.
 - [LayoutXML/Umber-Finch-check](https://github.com/LayoutXML/Umber-Finch-check): a read-only script that looks for traces of these three on your computer.
 - [1395800/claude-client-forensics-v2](https://codeberg.org/1395800/claude-client-forensics-v2): a broad analysis of the apps on macOS, Linux and Windows. It pointed us to several items on this page, but some of its claims are larger than what we found ([details](results/2027-01-01-windows.md#claims-that-turned-out-smaller)).
+- [1395800/openai-client-forensics-v2](https://codeberg.org/1395800/openai-client-forensics-v2): the same author on ChatGPT and Codex. What we could check of it is on [a page of its own](CHATGPT.md#claims-compared).
 - [br0kencipher/claude-mojito-windows](https://github.com/br0kencipher/claude-mojito-windows): the measurement of typing delays in Claude Desktop.
 - [dawsbot/fingerless-claude](https://github.com/dawsbot/fingerless-claude): a local filter that opens the HTTPS traffic to claude.ai and stops device checks and Sift. On Windows, it works for a separate Firefox profile only. We did not test it.
 - [Motzumoto/claude-guard](https://github.com/Motzumoto/claude-guard): blocks Sift in the hosts file and checks the block every day, with full system rights. We did not test it.
