@@ -1,5 +1,7 @@
 # Claude without telemetry: Safe version
 
+*The guide to Claude in [AI without telemetry](README.md). The short version for Claude, ChatGPT and Cursor is there.*
+
 Turn off Claude Code's telemetry using documented settings only, then check the result yourself at the network level.
 
 The Claude apps report things of their own. For Claude Desktop, claude.ai and the Chrome extension, this page also lists what they send, what stops it, and what has no off switch.
@@ -21,7 +23,8 @@ Last checked on 2027-01-01 with Claude Code 2.1.354 (npm) and 2.1.358 (inside Cl
 | stop what the apps send | [What the apps send, and what stops it](#what-the-apps-send-and-what-stops-it) |
 | know what gets around a block, and what is stricter | [What gets around a hosts block](#what-gets-around-a-hosts-block) |
 | go back to the defaults | [Revert](#revert) |
-| do the same for ChatGPT and Codex | [ChatGPT and Codex on Windows](CHATGPT.md) |
+| let your AI do it | [Instructions for an AI](AI-INSTRUCTIONS.md) |
+| do the same for other programs | [ChatGPT and Codex](CHATGPT.md), [Cursor](CURSOR.md) |
 
 > [!NOTE]
 > Independent community research. Not affiliated with, endorsed by or sponsored by Anthropic.
@@ -623,9 +626,9 @@ The safe configuration and your choices in the app already stop the first three 
 | `a.claude.ai`, `a.claude.com`, `a.anthropic.com` | the hidden frame for advertising events |
 | `a-api.anthropic.com`, `a-cdn.anthropic.com` | Segment, the website's analytics |
 | `http-intake.logs.us5.datadoghq.com` | Claude Code, for its logs to Datadog |
-| `hexagon-analytics.com`, `cdn.sift.com`, `cdn.siftscience.com` | Sift under its own names, on other companies' sites |
+| `hexagon-analytics.com`, `cdn.sift.com`, `cdn.siftscience.com`, `b-0.hexagon-cdn.com` | Sift under its own names, on other companies' sites |
 
-On the test computer, Claude Desktop and Claude Code kept working with these nine names blocked as well *(observed)*.
+On the test computer, Claude Desktop and Claude Code kept working with these names blocked as well *(observed)*.
 
 </details>
 
@@ -667,6 +670,7 @@ curl.exe -I --resolve "s-cdn.anthropic.com:443:$ip" https://s-cdn.anthropic.com/
 
 - **The address can change.** Run the commands again after updates of the app.
 - **Other companies use the same server.** On their sites, Sift's fraud check then fails, too.
+- **Sift's server had no IPv6 address,** but Datadog's has some. If you want the same lock for `browser-intake-us5-datadoghq.com`, ask for both kinds with `-Type A_AAAA`, and give the rule a name of its own. It then stops Datadog's US5 region for every program on the computer.
 - **To undo it,** run `Remove-NetFirewallRule -DisplayName 'Block Sift (Claude)'` as administrator.
 
 ### Stricter ways, and their price
@@ -937,6 +941,8 @@ Results from macOS, Linux and newer Claude Code versions are welcome. Open an is
 - the output of `node verify/analyze.mjs <labels> --list`, which masks account and server IDs, but not the names of synced skills and npm packages.
 
 For Claude Desktop, the output of `node verify/desktop.mjs contacts` and `node verify/desktop.mjs code` helps, too.
+
+For ChatGPT, Codex and Cursor, name the version and what you ran.
 
 If you can show that a statement in [EVIDENCE.md](EVIDENCE.md) is wrong, please open an issue, with the check that shows it.
 
