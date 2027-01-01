@@ -2,7 +2,7 @@
 
 The important statements of the [README](README.md), each with its proof and a way to check it yourself. What we could not prove is at the end.
 
-Everything was tested on one Windows 11 computer with a personal claude.ai account, from 2026-12-15 to 2026-12-31. The [results pages](README.md#results) have the numbers, the commands and the versions. The raw logs are not published, because they contain account IDs.
+Everything was tested on one Windows 11 computer with a personal claude.ai account, from 2026-12-15 to 2027-01-01. The [results pages](README.md#results) have the numbers, the commands and the versions. The raw logs are not published, because they contain account IDs.
 
 [Claude Code](#claude-code) · [The apps](#the-apps) · [Removed checks](#removed-checks) · [Confirmed by others](#confirmed-by-others) · [Not proven](#not-proven)
 
@@ -26,6 +26,8 @@ Everything was tested on one Windows 11 computer with a personal claude.ai accou
 | Nothing goes around the proxy. | *live run:* in each 75-second run, we read the Windows connection table about 320 times | [Network-level check](README.md#network-level-check), option `--watch` |
 | Without the proxy, only the default settings lead to a connection to Datadog. | *live run:* one run each ([December 15](results/2026-12-15-windows.md#connections-seen-by-windows---watch)) | [Proxy-independent check](README.md#proxy-independent-check-windows) |
 | The switches reach a session opened from Claude Desktop's Code tab. | *observed:* they were set in the environment of such a session | in such a session, ask Claude to run `Get-ChildItem Env:DISABLE_*` |
+| With default settings, Claude Code asks GitHub about the repository in the current folder. With `DISABLE_TELEMETRY=1`, it does not. | *live run:* 2 of 2 and 0 of 4 runs with a shell command ([January 1](results/2027-01-01-windows.md#requests-per-run)) | [the commands](results/2027-01-01-windows.md#how-each-run-was-made), runs `default-auto` and `safe-auto`, in a folder with a GitHub repository |
+| While a session is connected to Remote Control, Anthropic stores its transcript. | *docs* | Anthropic's [page on Remote Control](https://code.claude.com/docs/en/remote-control#connection-and-security) |
 | Your prompts still go to the model, with IDs of your account, device and session. | prompts: *live run*; IDs: *code* | `node verify/analyze.mjs safe --list` after the run `safe` |
 
 ## The apps
@@ -44,6 +46,7 @@ Everything was tested on one Windows 11 computer with a personal claude.ai accou
 | With the firewall rule set, Claude Desktop did not try to reach Sift's address. | *observed* for 41 minutes, in Windows' list of stopped connections ([details](results/2026-12-31-desktop.md#ways-around-the-hosts-block)) | with the rule set, in PowerShell as administrator: `netsh wfp show netevents file=$env:TEMP\sift.xml remoteaddr=34.54.194.141`, then look for `c.l.a.u.d.e` in the file, which writes names with dots between the letters |
 | Refusing Analytics stops the apps' analytics, page measurements and Mojito. Refusing Analytics or Marketing stops advertising events. | *code* ([details](results/2026-12-31-desktop.md#what-the-apps-code-sends)) | [Check the apps](README.md#check-the-apps): compare two recordings, with and without your refusal |
 | As long as you have not chosen, the country decides on the website whether both count as allowed. | *code* ([details](results/2026-12-31-desktop.md#what-the-apps-code-sends)) | look at Settings → Privacy → "Your privacy choices" |
+| The app looks for your projects and can read the appearance settings of other editors. We found no switch for either. | *code;* that the flag for the editors was on: *observed* in the app's stored flags ([details](results/2027-01-01-windows.md#what-the-app-reads)) | no simple check: the flags are in a packed file of the app |
 | Crash reports, with memory dumps, have no off switch for personal accounts. | *docs, code;* that they were on: *observed* in the app's log | Anthropic's [telemetry page](https://claude.com/docs/third-party/claude-desktop/telemetry) describes the switch for third-party mode only |
 | Blocking Sentry does not stop the app's crash reports. | *docs:* since version 18.19841.0 | Anthropic's [firewall page](https://claude.com/docs/third-party/claude-desktop/firewall) |
 
@@ -79,6 +82,9 @@ Other researchers came to the same results, on other systems and with other meth
 - **Whether Glistening Summit sent a report,** and whether the live website still contains it.
 - **That the hosts block has no side effects.** We did not test signing in, payments or account checks with it.
 - **That the block holds with a VPN for the whole computer.** We did not test one.
+- **Whether the settings of other editors leave the computer.** The app hands them to the claude.ai page. What the page does with them, we did not see.
+- **That `disableRemoteControl` ends the storing of transcripts.** Claude Code then refuses to start Remote Control, but we did not look at the traffic.
+- **When Claude Code uses the four addresses** [that another analysis names](README.md#what-disable_telemetry-does-not-cover), and whether `DISABLE_TELEMETRY` stops one of them.
 - **How the live website behaves tomorrow.** Its code can change without an update of the app.
 - **Other systems and programs:** macOS, Linux, the mobile apps, and interactive sessions of Claude Code.
 

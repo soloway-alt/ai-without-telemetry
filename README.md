@@ -9,7 +9,7 @@ The Claude apps report things of their own. For Claude Desktop, claude.ai and th
   <img src="images/one-prompt-light.svg" width="100%" alt="One short prompt to Claude Code. With default settings we captured 231 telemetry events: 194 usage analytics events to Anthropic and 37 log events to Datadog. With the safe configuration, none. Claude answered in both runs.">
 </picture>
 
-Last checked on 2026-12-31 with Claude Code 2.1.354 (npm) and 2.1.358 (inside Claude Desktop) and with Claude Desktop 20.10192.1, on Windows 11. The picture shows version 2.1.358: of our seven default runs with a short prompt, the middle one by number of events, and the same prompt with the safe configuration.
+Last checked on 2027-01-01 with Claude Code 2.1.354 (npm) and 2.1.358 (inside Claude Desktop) and with Claude Desktop 20.10192.1, on Windows 11. The picture shows version 2.1.358: of our seven default runs with a short prompt, the middle one by number of events, and the same prompt with the safe configuration.
 
 | You want to | Go to |
 |---|---|
@@ -94,6 +94,7 @@ flowchart LR
 - **No on-screen switch does it.** In Claude Desktop, Settings → Privacy → Analytics governs the app's own analytics. In the app's code, we found nothing that passes this choice on to Code sessions for personal claude.ai accounts: the app sets Claude Code's telemetry switches only in third-party (enterprise gateway) mode.
 - **One exception.** If `CLAUDE_CODE_ENABLE_TELEMETRY=1` is also set, Claude Code still exports OpenTelemetry data to the collector configured for it. See [What DISABLE_TELEMETRY does not cover](#what-disable_telemetry-does-not-cover).
 - **The apps have collectors of their own,** and the safe configuration does not touch them. Refusing Analytics and Marketing in the app stops some of them, Sift needs a hosts block, and a few reports have no off switch for personal accounts. See [What the apps send, and what stops it](#what-the-apps-send-and-what-stops-it).
+- **Remote Control is a separate matter.** While a session is connected to it, Anthropic stores the whole transcript *(docs)*. The safe configuration does not change that, but [a switch of its own](#3-in-the-apps) does.
 - **It has a price.** Turning telemetry off also stops feature flags, so a few flag-gated features go away. See [What you give up](#what-you-give-up).
 - **It has limits.** We tested print mode, a personal account and Windows 11 only. See [What this does not cover](#what-this-does-not-cover).
 
@@ -185,6 +186,7 @@ Then quit Claude Desktop completely (tray icon → Quit), start it again, and op
 
 - **Claude Desktop and claude.ai:** Settings → Privacy → "Your privacy choices". Turn off Analytics and Marketing, for every account you are signed in with. Do this even if you never touched them: as long as you have not chosen, the site counts both as allowed in many countries, for example the United States *(code)*. This stops the apps' own analytics, page measurements and advertising events *(code)*. It does not cover Claude Code, and it does not stop [Sift](#what-we-know-about-sift).
 - **Model training:** a separate account setting at [claude.ai/settings/data-privacy-controls](https://claude.ai/settings/data-privacy-controls). None of the variables above changes it.
+- **Remote Control,** if you do not continue sessions on your phone or in the browser: Settings → Code (or Claude Code). Set "Use Remote Control from your phone and other devices" to Off, or turn off "Connect new sessions to Remote Control", whichever your version shows ([docs](https://code.claude.com/docs/en/desktop#choose-what-remote-control-does)). Why: [What DISABLE_TELEMETRY does not cover](#what-disable_telemetry-does-not-cover).
 
 ### 4. Check the result
 
@@ -218,6 +220,7 @@ The raw numbers, the exact commands and the open points of each day:
 | [2026&#8209;12&#8209;16](results/2026-12-16-windows.md) | how variables read their values, broader switches, the attribution header, connectors, OpenTelemetry and `WebFetch` | 9 |
 | [2026&#8209;12&#8209;31](results/2026-12-31-windows.md) | newer versions, and Sift and Datadog in the apps | 15 |
 | [2026&#8209;12&#8209;31, desktop app](results/2026-12-31-desktop.md) | what Claude Desktop contacts, and what its files contain | no prompts |
+| [2027&#8209;01&#8209;01](results/2027-01-01-windows.md) | claims of another analysis, and what else can be turned off | 8 |
 
 <details>
 <summary>Every setup, with sizes and versions</summary>
@@ -250,7 +253,7 @@ The raw numbers, the exact commands and the open points of each day:
 | **Safe** + `CLAUDE_CODE_ATTRIBUTION_HEADER=0` (2026-12-16) | **0** | **0** | **0** |
 | **Safe** + `ENABLE_CLAUDEAI_MCP_SERVERS=false` (2026-12-16) | **0** | **0** | **0** |
 
-Two more safe runs, on OpenTelemetry (`safe-otel-bypass`) and the `WebFetch` preflight (`safe-webfetch`), are described in [`results/2026-12-16-windows.md`](results/2026-12-16-windows.md).
+Two more safe runs, on OpenTelemetry (`safe-otel-bypass`) and the `WebFetch` preflight (`safe-webfetch`), are described in [`results/2026-12-16-windows.md`](results/2026-12-16-windows.md). The table also leaves out the 8 runs of [2027-01-01](results/2027-01-01-windows.md), which answered other questions. Their result was the same: telemetry with the default settings, none with the safe configuration.
 
 *Note on `DISABLE_TELEMETRY=0`:* the proxy saw no telemetry request, but at capture time `analyze.mjs` returned `INCONCLUSIVE`, because the run also refreshed its OAuth token (`POST platform.claude.com/v1/oauth/token`) and the script did not know that host yet. The updated `analyze.mjs` accepts OAuth paths on `platform.claude.com`. We checked this on a synthetic reconstruction of the run only: the raw log of the original run was not kept, so it was not re-analyzed. On 2026-12-31 the run `safe-desktop-engine-75s` contained a real token refresh, and the updated script accepted it.
 
@@ -339,9 +342,13 @@ Before you use that switch: the documentation says caching on a direct connectio
 | `WebFetch` safety check | stays | stays | `skipWebFetchPreflight: true`, not recommended |
 | Attribution block in model requests | stays | stays | `CLAUDE_CODE_ATTRIBUTION_HEADER=0` |
 | `metadata` in model requests | stays | stays | none |
+| Transcripts of sessions connected to Remote Control | stays | ✅ stops | `disableRemoteControl: true` |
+| View-only copies of sessions on claude.ai | not tested | not tested | `autoUploadSessions: false` |
 | OpenTelemetry, if somebody turned it on | stays | stays | remove `CLAUDE_CODE_ENABLE_TELEMETRY` |
 
 *The broader switch is `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`. It turns off much more than telemetry, so it is [not part of the safe configuration](#deliberately-not-used).*
+
+**What `DISABLE_TELEMETRY` stops besides telemetry.** With default settings, Claude Code asked GitHub about the repository in the current folder (`GET api.github.com/repos/<owner>/<name>`) in both runs that used a shell command. With `DISABLE_TELEMETRY=1`, it did not ask in any of 4 such runs *(live run `default-auto`, `safe-auto`, `safe-auto-cache`)*. We do not know what the answer is used for.
 
 <details>
 <summary>Details and evidence for each row</summary>
@@ -353,6 +360,15 @@ Before you use that switch: the documentation says caching on a direct connectio
 - **`WebFetch` safety check** (`GET api.anthropic.com/api/web/domain_info`) *(live run `safe-webfetch`)*. According to the [settings reference](https://code.claude.com/docs/en/settings-reference), it runs before the first fetch to each host in a session. Documented `skipWebFetchPreflight: true` turns it off. We do not recommend this, because the domain safety check goes with it. `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` does not affect it ([data usage](https://code.claude.com/docs/en/data-usage)).
 - **Attribution block and `metadata`** (`POST api.anthropic.com/v1/messages`). See [What the model requests carry](#what-the-model-requests-carry). That neither `DISABLE_TELEMETRY` nor `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` omits the attribution block was seen in live runs (`safe-attr0`, `nonessential`).
 - **OpenTelemetry.** It is off by default. The [documentation](https://code.claude.com/docs/en/env-vars) describes `CLAUDE_CODE_ENABLE_TELEMETRY=1` as turning on OpenTelemetry collection, but not how it interacts with `DISABLE_TELEMETRY`. In our run with both set, Claude Code still created an OTLP log exporter and a metrics reader and tried to export both to the configured collector *(live run `safe-otel-bypass`)*. This setup checks neither `DISABLE_TELEMETRY` nor `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` *(code)*.
+- **Remote Control.** While a session is connected, its transcript is stored on Anthropic's servers: your messages, Claude's answers and the tool activity ([docs](https://code.claude.com/docs/en/remote-control#connection-and-security)).
+  - With `DISABLE_TELEMETRY` alone, Remote Control stays available *(docs)*. `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` makes it unavailable *(docs)*.
+  - To stop only the automatic connection, use the setting in [the app](#3-in-the-apps), or in the terminal `/config` → "Enable Remote Control for all sessions". Sessions that you start from your phone still connect.
+  - To turn it off completely, set the documented [`disableRemoteControl: true`](https://code.claude.com/docs/en/settings-reference#disableremotecontrol). Claude Code then refuses to start it *(docs; [observed](results/2027-01-01-windows.md#remote-control))*, and you can no longer start or continue sessions on this computer from another device. Sessions already started from your phone stay connected until they end.
+  - To delete what is already stored, search Settings on claude.ai for "Delete sessions stored by Anthropic" ([docs](https://code.claude.com/docs/en/data-usage)).
+- **View-only copies.** `/config` has a switch "Auto-upload sessions to claude.ai (view-only)", saved as `autoUploadSessions` *(code)*. The settings reference does not list it, and we do not know its default. Look at it once, and turn it off if it is on.
+- **Four addresses that another analysis names** ([source](https://codeberg.org/1395800/claude-client-forensics-v2)): `/api/claude_code/policy_limits`, `/api/claude_code/organizations/metrics_enabled`, `/api/claude_code/settings` and `/v1/messages/evaluate_safeguards`. They are in the program *(code)*, but none of our 8 runs on 2027-01-01 used them.
+  - According to that analysis, which read the code for macOS, the first three do not ask for `DISABLE_TELEMETRY`.
+  - The fourth is a safety check that can carry the Git status and the open tabs of Claude in Chrome. According to the same analysis, `DISABLE_TELEMETRY=1` stops it. If so, the safe configuration also turns off that check. We could not confirm this.
 
 </details>
 
@@ -453,7 +469,9 @@ flowchart LR
 | **Logs and error reports** of Claude Code, to Datadog | the [safe configuration](#the-safe-configuration) *(logs: live run; error reports: code)* | Claude Code | `http-intake.logs.us5.datadoghq.com`, `browser-intake-us5-datadoghq.com` |
 
 - **Advertising events are few** *(code)*: a new account, the end of the introduction, a payment or a new plan, and some public pages when you open them from an ad. For Google, they carry a hash of your email address.
+- **Usage analytics contain the number of projects on your computer** *(code)*, as a rough step: 0, 1, 2 to 4, or 5 and more. Names and folders are not part of this report. [Where the number comes from](#what-the-app-reads-on-your-computer).
 - **The extension** reads the Analytics choice of your account, but a flag on Anthropic's side decides whether that choice counts *(code)*. So we do not list it as a way to stop the extension.
+- **In Google Docs, Sheets and Slides,** the extension can show a Claude button. Its settings have a switch for it *(code)*.
 
 ### What you cannot stop, or should not
 
@@ -467,11 +485,27 @@ This is for personal accounts. A block does not help with these reports: they go
 | **Feature check** at every start and about once an hour, with an ID of the installation | The app asks which features are on for you. We found no switch for it *(code)*. | `claude.ai/api/desktop/features` |
 | **Request headers** with an ID of the installation, app and system version, device class and memory | Nothing turns them off *(code)*. | requests to `claude.ai` |
 | **Linked computer:** its name and platform | Part of the feature that lets Claude use this computer from your other devices. The app's setting "Allow Claude access to this computer" decides whether Claude may *(code)*. | `claude.ai/api/…/cowork/remote_devices` |
+| **Trusted computer:** "Claude Desktop on" and the computer's name | Registered for sessions with Remote Control *(code)*. Without Remote Control, we found no reason for the app to do it. | `/api/auth/trusted_devices` |
+| **Files you attach to a cloud session** | The upload can start when you attach the file, before you send the message *(code)*. So attach only what you want to send. | Anthropic's file storage |
 | **Address check** in the app's built-in browser: site and path of a page | A safety check before Claude opens or reads a page. Leave it on. | `claude.ai/api/web/url_hash_check/…` |
 
 Anthropic documents switches for crash reports and analytics [in third-party mode only](https://claude.com/docs/third-party/claude-desktop/telemetry), and the app ignores them for personal accounts *(docs, code)*. What each report contains is in the [results](results/2026-12-31-desktop.md#what-the-apps-code-sends).
 
 The ID of the installation is one random number that the app makes once. Crash reports, update check, feature check and request headers all carry it, so they can be matched with each other *(code)*.
+
+### What the app reads on your computer
+
+Reading is not sending. These are the parts of the app that look at files of other programs *(code)*:
+
+| What | When | What happens with it |
+|---|---|---|
+| **Your projects:** folders recently opened in VS Code, Cursor and Zed, and the contents of usual folders such as `code`, `projects` or `source/repos` | while the list of Code sessions is open, about every 30 seconds | The app offers the folders to you, and looks there for the local copy of a repository. In the analytics, we found only [the rough number](#what-you-can-stop). |
+| **Settings of other editors:** theme, fonts, tab size, terminal and keyboard shortcuts | A flag on Anthropic's side turns this on. It was on for the test account. | The app hands them to the claude.ai page in its window. We do not know whether the page sends them on. |
+| **Profiles of other browsers:** Chrome, Edge, Brave, Chromium, Firefox | only while the window for importing cookies is open | The app lists them, so that you can choose. |
+
+**We found no switch for the first two.** Refusing Analytics stops the report with the number of projects *(code)*. Without Code sessions, the app would not read the editor settings either, but a policy that turns them off takes the whole Code tab with it.
+
+**Which editors.** Without being asked, the page can get the settings of VS Code, VS Code Insiders, VSCodium and Zed. For Cursor, Windsurf and Antigravity, it has to use another call, meant for a request by you. Only keys from a fixed list are passed on with their values. Of the others, the page learns a few known names and how many there are.
 
 <details>
 <summary>Other companies, contacted only when you use a feature</summary>
@@ -493,6 +527,20 @@ All of this is from the site's code. A block would break the feature, so leave t
 - `hexagon-analytics.com` is the default address inside Sift's script. Claude's pages replace it with `s-cdn.anthropic.com`.
 - `browser-intake-datadoghq.com` and its `us3`, `ap1`, `ap2`, `eu` and `ddog-gov` variants belong to other Datadog regions. Claude's own settings name only `us5`.
 - `api.us5.datadoghq.com` and the `mcp.….datadoghq.com` names belong to the Datadog connector, which you would have to add yourself.
+
+</details>
+
+<details>
+<summary>Claims by others that we checked and could not confirm</summary>
+
+All of them are from [one analysis](https://codeberg.org/1395800/claude-client-forensics-v2). We compared it with the files of Claude Desktop 20.10192.1 and of the extension 1.0.127 on Windows *(code)*:
+
+- **Recording keystrokes for 30 seconds.** We found a buffer that keeps keys typed while the page is still loading, and hands them to the page, so that they are not lost. We found no report with them.
+- **Silently reading seven editors.** Four at most, see [What the app reads on your computer](#what-the-app-reads-on-your-computer).
+- **A collector with 737 "content-free keys".** It is a list of names of notices inside the app.
+- **Sending the address of every Google Meet call.** The extension does send it, but the regular request needs your consent in the extension's card first.
+
+We did not check its claims about macOS, Linux and encryption.
 
 </details>
 
@@ -646,7 +694,7 @@ We tested the rules on 2027-01-01 in a test browser, Chromium 136 with uBlock Or
 | [`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`](https://code.claude.com/docs/en/env-vars) | Documented, but much broader than telemetry. It also turns off auto-updates (security fixes included), `/feedback`, release notes, artifacts and [more](#what-disable_telemetry-does-not-cover), and still leaves `claude.ai` connectors and the attribution block on *(docs; live run `nonessential`)*. |
 | [`CLAUDE_CODE_DISABLE_FEATURE_FLAGS`](https://code.claude.com/docs/en/env-vars) | Removes flag-gated features, but not telemetry. In our run first-party analytics (`/api/event_logging/v2/batch`) kept running; only the Datadog logs, which depend on a feature flag, stopped *(docs; live run `ff-only`)*. |
 | [`DO_NOT_TRACK=1`](https://code.claude.com/docs/en/env-vars) | Same effect as `DISABLE_TELEMETRY` *(docs; live run `dnt-one`)*. Use either one. We use `DISABLE_TELEMETRY`, which cannot be turned back on by mistake with `0`. |
-| `CLAUDE_CODE_GB_DISK_CACHE_WHEN_TELEMETRY_OFF` | Undocumented. It brings back flag-gated features from the last cached flags, but freezes them, including Anthropic's remote kill switches. |
+| `CLAUDE_CODE_GB_DISK_CACHE_WHEN_TELEMETRY_OFF` | Undocumented. It brings back flag-gated features from the last cached flags, but freezes them, including Anthropic's remote kill switches. It did not bring telemetry back in our two runs with the safe configuration *(live run `safe-auto-cache`)*. |
 | `CI=1` for Claude Desktop | Undocumented. It stops the app's crash reports, but every program started from the app then behaves as if it were running in CI. |
 | Policy keys of Claude Desktop: `disableEssentialTelemetry`, `disableNonessentialTelemetry`, `disableNonessentialServices` | Documented for third-party mode only. The app ignores them for personal accounts *(docs, code)*. |
 | Policy key `disableAutoUpdates` | It ends the update check with its ID, for personal accounts too *(code)*. But the app then gets no updates at all, security fixes included *(docs)*. |
@@ -886,6 +934,7 @@ Never attach the raw files from `verify/logs` or a recording made by the app.
 - [Symbolic Software: Umber Finch](https://symbolic.software/blog/2026-12-29-umber-finch/): an analysis of the ended fraud-prevention test in Claude Desktop.
 - [LiteLoaderCC/claude-risk-control-report](https://github.com/LiteLoaderCC/claude-risk-control-report): Umber Finch, Glistening Summit and Sift in detail.
 - [LayoutXML/Umber-Finch-check](https://github.com/LayoutXML/Umber-Finch-check): a read-only script that looks for traces of these three on your computer.
+- [1395800/claude-client-forensics-v2](https://codeberg.org/1395800/claude-client-forensics-v2): a broad analysis of the apps on macOS, Linux and Windows. It pointed us to several items on this page, but not all of its claims hold ([details](results/2027-01-01-windows.md#claims-that-did-not-hold)).
 - [br0kencipher/claude-mojito-windows](https://github.com/br0kencipher/claude-mojito-windows): the measurement of typing delays in Claude Desktop.
 - [dawsbot/fingerless-claude](https://github.com/dawsbot/fingerless-claude): a local filter that opens the HTTPS traffic to claude.ai and stops device checks and Sift. On Windows, it works for a separate Firefox profile only. We did not test it.
 - [Motzumoto/claude-guard](https://github.com/Motzumoto/claude-guard): blocks Sift in the hosts file and checks the block every day, with full system rights. We did not test it.
@@ -905,6 +954,7 @@ What this repository adds:
 - Claude Code: [Environment variables](https://code.claude.com/docs/en/env-vars), including [features that need feature-flag fetching](https://code.claude.com/docs/en/env-vars#features-that-need-feature-flag-fetching)
 - Claude Code: [Settings reference](https://code.claude.com/docs/en/settings-reference)
 - Claude Code: [Settings](https://code.claude.com/docs/en/settings)
+- Claude Code: [Remote Control](https://code.claude.com/docs/en/remote-control)
 - Claude Desktop: [Network access requirements](https://code.claude.com/docs/en/desktop#network-access-requirements)
 - Claude Desktop: [Telemetry and egress](https://claude.com/docs/third-party/claude-desktop/telemetry), [Firewall](https://claude.com/docs/third-party/claude-desktop/firewall) and [Changelog](https://claude.com/docs/third-party/claude-desktop/changelog) (third-party deployments)
 - Privacy Center: [Model improvement settings](https://privacy.claude.com/en/articles/12109829-what-are-the-model-improvement-privacy-settings)
